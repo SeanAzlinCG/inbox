@@ -1,4 +1,4 @@
-import { prNumberText } from '../../core/domain/forge'
+import { prTitleText } from '../../core/domain/forge'
 import type { PrCheck, PrThread, PrView } from '../../types'
 import {
   feedbackOf,
@@ -182,8 +182,9 @@ function settledPr(d: DrawnPr & { state: { is: 'settled' } }): RowBlock {
     id,
     depth: 0,
     mark: { text: mark.text, tone: mark.tone ?? 'muted', isRunning: mark.isRunning },
-    title: pr.title,
-    age: prNumberText(pr.ref, pr.number),
+    prRef: pr.ref,
+    title: prTitleText(pr.ref, pr.title),
+    age: null,
     feedback: null,
     settled: { label: settledLabel(state.label, state.delivery, state.reply), tone: 'muted', tint: null, at: state.at },
     isDim: true,
@@ -245,8 +246,8 @@ function prBlocks(screen: LookScreen, d: DrawnPr, presses: PressState, selected:
     {
       kind: 'pr',
       id: prMarkId(pr.ref),
-      number: prNumberText(pr.ref, pr.number),
-      title: pr.title,
+      prRef: pr.ref,
+      title: prTitleText(pr.ref, pr.title),
       status: shown && { text: shown.head, tone: tone ? PR_TONE[tone] : 'muted' },
       unlisted: shown?.unlisted ?? [],
       error: pr.error ? prRefreshFailedText(pr.error) : null,
@@ -373,7 +374,7 @@ export function prTabBlocks(screen: LookScreen, ui: Pick<LookUi, 'selected' | 'u
     ...(prs.drawn.length === 0 ? [note('no open prs', noOpenPrsText(screen.isFetchingPrs), 'muted')] : []),
     ...closedFoldBlocks(
       'pr',
-      prs.closed.map(d => closedLineView(d)),
+      prs.closed.map(d => ({ ...closedLineView(d), prRef: d.ref })),
       drawnIds,
       ui,
       screen.now,

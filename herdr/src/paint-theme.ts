@@ -206,9 +206,6 @@ export const MARK_W = MARK_PT
 export const TEXT_X = EDGE + MARK_W
 export const NEST = MARK_W
 
-/** Under this pane width, a PR's number moves from the end of its title line to the start of its status line. */
-const NARROW_PANE = 280
-
 /** A button's and a tab's height, and the corner of a box such as a banner or the goal's input. */
 export const BUTTON_H = 7 * SPACE_UNIT
 /** A pill's label, down from its border, so one line of it fills `BUTTON_H` and each wrapped line adds a line's height. */
@@ -266,8 +263,6 @@ export type Paint = {
   /** The time left each timed button draws, by its id. */
   timeLeft: ReadonlyMap<string, TimeLeft>
   input: (rowId: string) => TextareaState | null
-  /** Whether the pane is under `NARROW_PANE` wide. */
-  isNarrow: boolean
   /** The list's height inside its padding, from its last measure, which an empty tab's block fills. Null until measured. */
   listRoom: number | null
   /** The width of a top-level row's text column, from the text's left edge to the pane's padding. */
@@ -280,12 +275,8 @@ export type Paint = {
   boxes: BoxAims
 }
 
-/**
- * Whether the pane is narrow and the list's room, at zoom 1, from the pane's width and the list's height as the app
- * reported them, which its zoom has already scaled.
- */
+/** Available space at zoom 1, from the dimensions the app already scaled. */
 export const paneFit = (reported: { paneWidth: number; listHeight: number | null }, zoom: number) => ({
-  isNarrow: reported.paneWidth / zoom < NARROW_PANE,
   listRoom: reported.listHeight === null ? null : Math.max(0, reported.listHeight / zoom - EDGE - END_SPACE),
   rowTextRoom: Math.max(0, reported.paneWidth / zoom - TEXT_X - EDGE),
   tabRowRoom: Math.max(0, reported.paneWidth / zoom - 2 * EDGE),

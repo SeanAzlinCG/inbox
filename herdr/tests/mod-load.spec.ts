@@ -23,6 +23,64 @@ test('the built mod loads with only Herdr’s globals and draws the session it f
   expect(allOf(panel.paint()).some(n => n.id === 'inbox-list')).toBe(true)
 })
 
+test('PR and ticket links open on the GUI host without activating title text or interpreting Markdown', async () => {
+  const Inbox = await loadBuiltMod(BUILT_MOD, herdrContext(standInWindow), appModules)
+  const panel = await openPanel(Inbox as Parameters<typeof openPanel>[0])
+  const sample = demoSession(NOW, AGENT)
+  const [pr, other] = Object.values(sample.prViews.views)
+  const ref = 'example/widgets#42'
+  const title = 'APP-12: Add widgets (OPS-23), APP-12. Ignore APP-12x and [docs](https://example.org)'
+  panel.publish({
+    ...sample,
+    ledger: { ...sample.ledger, prs: [ref, other!.ref], prOrder: null },
+    prViews: { ...sample.prViews, branchRef: null, views: {
+      [ref]: { ...pr!, ref, number: 42, title, url: 'https://github.com/example/widgets/pull/42' },
+      [other!.ref]: { ...other!, title: 'No ticket here' },
+    } },
+  })
+  panel.run([{ type: 'show-tab', tab: 'prs' }])
+  const nodes = allOf(panel.paint())
+  const links = nodes.filter(n => n.click && n.text === 'APP-12')
+  expect(links).toHaveLength(2)
+  expect(panel.cx.openedUrls).toEqual([])
+  panel.click(nodes.find(n => n.text === 'widgets#42')!)
+  panel.click(links[0]!)
+  panel.click(nodes.find(n => n.text === 'OPS-23')!)
+  panel.click(links[1]!)
+  panel.click(nodes.find(n => n.text === 'APP-12x')!)
+  panel.click(nodes.find(n => n.text === 'here')!)
+  expect(panel.cx.openedUrls).toEqual([
+    'https://github.com/example/widgets/pull/42',
+    'https://linear.app/caseguild/issue/APP-12',
+    'https://linear.app/caseguild/issue/OPS-23',
+    'https://linear.app/caseguild/issue/APP-12',
+  ])
+})
+
+test('coordinators in different spaces use machine-qualified tab IDs and follow a space rename', async () => {
+  let spaceName = 'PBR-APP-12 (Widgets)'
+  const herdr = {
+    ...appModules.herdr,
+    spaces: () => [
+      { name: 'Local', id: 'sp1', active: true, tabs: [{ id: 'tab1', name: 'pbr: coordinator', named: true, active: true }] },
+      { name: spaceName, id: 'devbox/sp1', tabs: [{ id: 'devbox/tab1', name: 'pbr: coordinator', named: true }] },
+    ],
+    terminals: () => [
+      { address: 't1', labels: { 'inbox.session': 's1', 'herdr.tab': 'tab1' } },
+      { address: 'devbox/t6', labels: { 'inbox.session': 's2', 'herdr.tab': 'tab1' } },
+    ],
+  }
+  const Inbox = await loadBuiltMod(BUILT_MOD, herdrContext(standInWindow), { ...appModules, herdr })
+  const panel = await openPanel(Inbox as Parameters<typeof openPanel>[0])
+  const labels = () => {
+    panel.paint()
+    return ['t1', 'devbox/t6'].map(t => panel.panel.scopes.viewFor(t, NOW).bar.triggerLabel)
+  }
+  expect(labels()).toEqual(['Local - pbr: coordinator', 'PBR-APP-12 (Widgets) - pbr: coordinator'])
+  spaceName = 'Renamed'
+  expect(labels()[1]).toBe('Renamed - pbr: coordinator')
+})
+
 function countedList<T extends object>(list: T[], reads: { n: number }): T[] {
   return new Proxy(list, {
     get(target, key, receiver) {

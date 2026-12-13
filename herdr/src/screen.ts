@@ -1,3 +1,4 @@
+import { ago } from '../../core/domain/text'
 import type { BannerView } from '../../core/view/banners'
 import { READING_TEXT, signInBanner } from '../../core/view/banners'
 import { helpVersionText } from '../../core/view/help'
@@ -9,6 +10,7 @@ import { SETTLED_MS } from '../../core/view/timing'
 import type { Holds } from '../../core/view/timing'
 import type { RowNote } from '../../types'
 import type { Block } from './blocks'
+import { emptyBlock } from './blocks'
 import { unavailableAction } from '../../core/remote/herdr-policy'
 import { chrome, rowWaits, tabBlocks, tabCells } from './draw'
 import type { RowWait } from '../../core/view/action-plan'
@@ -141,6 +143,27 @@ type LookPresses = {
   unreachable?: Unreachable | null
 }
 
+/** The standalone hosts publish activity, not generated goals or progress reports. */
+function snapshotStatus(read: Extract<ReadSession, { is: 'read' }>, view: SessionView, now: number): Block {
+  const { isTurnRunning, lastReplyAt } = read.session.presence
+  let open = 0
+  for (const { state, pr } of view.prs.drawn) {
+    if (state.is === 'open' && pr.state === 'OPEN') open++
+  }
+  return emptyBlock('overview', {
+    title: `${read.envelope.agent} · ${isTurnRunning ? 'Working' : 'Idle'}`,
+    hint: lastReplyAt === null ? 'No replies yet' : `Last reply ${ago(now - lastReplyAt)}`,
+    titleMark: null,
+    under: null,
+  }, {
+    id: 'snapshot-counts',
+    text: `Asks ${view.needsYou.count} · Finds ${view.findings.count} · Open PRs ${open}`,
+    buttons: [],
+    feedback: null,
+    field: null,
+  })
+}
+
 /** What the look draws now for the terminal it follows, with the session it read for it. */
 export function screenOf(
   followed: Followed,
@@ -168,7 +191,9 @@ export function screenOf(
   }
 
   const parts = chrome(screen, ui.tab)
-  const blocks = tabBlocks(screen, ui)
+  const blocks = read.envelope.herdrOnly && ui.tab === 'overview'
+    ? [snapshotStatus(read, view, o.now)]
+    : tabBlocks(screen, ui)
   if (read.envelope.herdrOnly) {
     for (const block of blocks) {
       if (!('buttons' in block) || !block.buttons.length) continue

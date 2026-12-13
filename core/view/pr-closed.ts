@@ -1,6 +1,6 @@
 import type { Closed, LastAction, Ledger, PrView, PrViews } from '../../types'
 import { closedState, MAX_CLOSED } from '../domain/ledger-close'
-import { forgeName, forgeOfRef, prName, prNumberText } from '../domain/forge'
+import { forgeName, forgeOfRef, prName, prTitleText } from '../domain/forge'
 import type { PrLinks } from '../domain/pr-fetch'
 import { RUNNING_MARK } from './help'
 import type { Effect } from './press-reducer'
@@ -38,13 +38,6 @@ export const PR_REOPEN_FAILED_LABEL = 'Could not reopen'
 
 const PR_MARK_PREFIX = prMarkId('')
 
-/** A PR's title on its Closed line: its number, then the title its Dismiss kept, or the number alone. */
-function lineTitle(ref: string, title: string | undefined): string {
-  const number = prNumberText(ref)
-
-  return title ? `${number} ${title}` : number
-}
-
 /** Why a read that ended with no error still left a reopened PR with no view. */
 const prNotReturned = (ref: string) => `${forgeName(forgeOfRef(ref))} did not return it`
 
@@ -75,7 +68,7 @@ function closedPrOf(ref: string, last: LastAction, prState: PrViews, links: PrLi
       how: 'dismissed',
       outcomeLabel: PR_REOPENING_LABEL,
       mark: { text: RUNNING_MARK, isRunning: true },
-      title: lineTitle(ref, last.prTitle),
+      title: prTitleText(ref, last.prTitle),
       closedAt: last.dismissedAt ?? last.at,
       canRestore: false,
     }
@@ -87,7 +80,7 @@ function closedPrOf(ref: string, last: LastAction, prState: PrViews, links: PrLi
       outcomeLabel: `${PR_REOPEN_FAILED_LABEL}: ${failure}`,
       isFailed: true,
       mark: closedMark('dismissed', null),
-      title: lineTitle(ref, last.prTitle),
+      title: prTitleText(ref, last.prTitle),
       closedAt: last.dismissedAt ?? last.at,
       canRestore: true,
     }
@@ -99,7 +92,7 @@ function closedPrOf(ref: string, last: LastAction, prState: PrViews, links: PrLi
     how: close.how,
     outcomeLabel: close.outcome,
     mark: closedMark(closedState(close), null),
-    title: lineTitle(ref, last.prTitle ?? prState.views[ref]?.title),
+    title: prTitleText(ref, last.prTitle ?? prState.views[ref]?.title),
     closedAt: last.at,
     canRestore: true,
   }

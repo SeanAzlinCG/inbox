@@ -560,6 +560,10 @@ function splitRef(ref) {
 function prNumberText(ref, number = splitRef(ref).number) {
   return `${SEPARATORS[forgeOfRef(ref)]}${number}`;
 }
+function prTitleText(ref, title) {
+  const shortRef = ref.slice(ref.lastIndexOf("/") + 1);
+  return title ? `${shortRef} | ${title}` : shortRef;
+}
 function prNoun(ref) {
   return forgeOfRef(ref) === "gitlab" ? "merge request" : "PR";
 }
@@ -4251,10 +4255,6 @@ function drawnPrs(prState, links, lastActions, placing) {
 var PR_REOPENING_LABEL = "Reopening\u2026";
 var PR_REOPEN_FAILED_LABEL = "Could not reopen";
 var PR_MARK_PREFIX = prMarkId("");
-function lineTitle(ref, title) {
-  const number = prNumberText(ref);
-  return title ? `${number} ${title}` : number;
-}
 var prNotReturned = (ref) => `${forgeName(forgeOfRef(ref))} did not return it`;
 function reopenFailure(last, prState, links, ref) {
   const isWithoutView = prState.views[ref] === undefined && isTracked(prState, links, ref);
@@ -4275,7 +4275,7 @@ function closedPrOf(ref, last, prState, links) {
       how: "dismissed",
       outcomeLabel: PR_REOPENING_LABEL,
       mark: { text: RUNNING_MARK, isRunning: true },
-      title: lineTitle(ref, last.prTitle),
+      title: prTitleText(ref, last.prTitle),
       closedAt: last.dismissedAt ?? last.at,
       canRestore: false
     };
@@ -4287,7 +4287,7 @@ function closedPrOf(ref, last, prState, links) {
       outcomeLabel: `${PR_REOPEN_FAILED_LABEL}: ${failure}`,
       isFailed: true,
       mark: closedMark("dismissed", null),
-      title: lineTitle(ref, last.prTitle),
+      title: prTitleText(ref, last.prTitle),
       closedAt: last.dismissedAt ?? last.at,
       canRestore: true
     };
@@ -4299,7 +4299,7 @@ function closedPrOf(ref, last, prState, links) {
     how: close.how,
     outcomeLabel: close.outcome,
     mark: closedMark(closedState(close), null),
-    title: lineTitle(ref, last.prTitle ?? prState.views[ref]?.title),
+    title: prTitleText(ref, last.prTitle ?? prState.views[ref]?.title),
     closedAt: last.at,
     canRestore: true
   };

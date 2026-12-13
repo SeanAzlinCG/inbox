@@ -41,17 +41,15 @@ export function lineBoxEl<L>(
   return springBox(`fit ${name}`, height).child(sizeEl(key, p, faded))
 }
 
-/** A PR block's status line, which in a narrow pane its number leads, so it never comes or goes. */
 export function prStatusEl(b: PrBlock, p: Paint, lineEl: (l: PrLine) => Element): Element {
   const m = p.motion.get(b.id)
-  const isShown = (l: PrLine) => p.isNarrow || l.status !== null || l.unlisted.length > 0
 
   return lineBoxEl(
     underId(b.id),
     prStatusHeight(b, m, p),
-    p.isNarrow ? null : (m?.status ?? null),
-    b,
-    l => (isShown(l) ? lineEl(l) : null),
+    m?.status ?? null,
+    b.status !== null || b.unlisted.length > 0 ? b : null,
+    lineEl,
     p,
     underId(m?.springId ?? b.id),
   )

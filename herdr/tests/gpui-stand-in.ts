@@ -177,6 +177,10 @@ function standInContext() {
     sleep: (ms?: number) => tasks.sleep(ms),
     timer: { every: () => tasks.every(), after: (ms: number, fn: (cx: unknown) => void) => tasks.after(cx, ms, fn) },
     write_to_clipboard() {},
+    openedUrls: [] as string[],
+    open_url(url: string) {
+      cx.openedUrls.push(url)
+    },
   }
 
   return cx

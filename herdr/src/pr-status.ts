@@ -160,12 +160,8 @@ export function lineHeight(
   return s === null || s.isNew ? 0 : (p.heights.get(key) ?? 0)
 }
 
-/**
- * The height a PR block's status line box moves to, as `lineHeight` says. In a narrow pane the PR's number leads the
- * line, so it never comes or goes.
- */
 export const prStatusHeight = (b: PrBlock, m: RowMotion | undefined, p: Paint): number | undefined =>
-  p.isNarrow ? undefined : lineHeight(underId(b.id), m?.status ?? null, m, p)
+  lineHeight(underId(b.id), m?.status ?? null, m, p)
 
 /** The height the box of a line under a PR block's status line moves to, as `lineHeight` says. */
 export const prTailHeight = (b: PrBlock, part: PrTailPart, m: RowMotion | undefined, p: Paint): number | undefined =>

@@ -37,7 +37,6 @@ export function paintOf(
     timeLeft: new Map(),
     input: () => fieldState,
     mono: 'Menlo',
-    isNarrow: false,
     listRoom: null,
     fades,
     boxes,

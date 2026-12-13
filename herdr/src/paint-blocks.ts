@@ -19,23 +19,15 @@ import type { Paint, Theme } from './paint-theme'
 import { bannerEl, bannerFillOf } from './paint-chrome'
 import { noteEl, ruleEl } from './paint-notes'
 import { partedEl } from './paint-parted'
-import { NO_BREAK_SPACE, feedbackEl, wordEls } from './paint-text'
+import { NO_BREAK_SPACE, feedbackEl, prTitleEl, wordEls } from './paint-text'
 import { warningBoxEl } from './paint-warning'
 import { countFade } from './count-left'
 import type { CountLeft } from './count-left'
 
-/**
- * A PR's title, with its number muted at the line's right end, then where it stands and
- * its buttons. In a narrow pane the number leads the status line instead, so the title keeps its width.
- */
 function prEl(b: PrBlock, p: Paint, isInert: boolean): Element {
   const { t } = p
-  const title = h_flex()
-    .items_start()
-    .child(div().flex_1().min_w(0).font_semibold().whitespace_normal().child(b.title))
-    .when(!p.isNarrow, e => e.child(div().flex_none().ml(INSET).text_color(t.muted).child(b.number)))
+  const title = prTitleEl(b.id, b.prRef, b.title, t, isInert).font_semibold()
   const statusParts = (l: PrLine) => [
-    ...(p.isNarrow ? [div().flex_none().text_color(t.muted).child(b.number)] : []),
     ...(l.status ? [statusPartEl(l.status.text).text_color(colorOf(t, l.status.tone))] : []),
     ...l.unlisted.map(u => statusPartEl(u).text_color(t.muted)),
   ]

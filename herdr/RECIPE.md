@@ -24,17 +24,17 @@ Type `/inbox` in Claude Code or omp to open the pane beside the terminal. It is 
 
 One panel with a row of tabs at the top and a scrolling list below it.
 
-- Status does not generate progress summaries in this fork.
+- Status shows the current agent, whether it is working or idle, the time since its last reply, and counts for Asks, Finds and open PRs. It uses the session snapshot, not a second model.
 - Asks shows each question and task the agent is waiting on, with a button for every answer.
 - Finds shows what the agent noticed and left for you, such as a bug or a follow-up.
-- PRs shows your pull requests with their checks and review threads, and a Refresh button.
+- PRs shows your pull requests with their checks and review threads. Click the repository and number or a Linear ticket ID in the title to open it in the Mac's default browser.
 - Help replaces the tabs with the keys and the marks.
 
-Asks, Finds and PRs show a count.
+Tab badges count items that need attention. An open PR can appear in Status without a PRs badge.
 
 ## How it behaves
 
-- The panel follows the last focused terminal in its tab. A shell without a host reads "No inbox in this terminal".
+- The panel follows the last focused terminal in its tab. Session names include their Herdr space, for example `PBR-APP-12 (Widgets) - pbr: coordinator`. A shell without a host reads "No inbox in this terminal".
 - A button press writes a file for the host. The host applies it and the row shows its result. A button you press disappears until the agent has your answer, and a press nobody takes within 15 seconds reads as not applied.
 - ← and → switch tabs, `j` and `k` move between rows, `z` folds a row, `u` undoes the last close, and Escape gives the keys back to the terminal.
 - The mod reads the session again when its folder changes and every 10 seconds, or for an agent on another machine when its file changed, and redraws ages each minute.
@@ -42,7 +42,7 @@ Asks, Finds and PRs show a count.
 
 ## Built from
 
-- One mod, `mods/inbox/`, with `mod.json` (`{ "place": "none" }`) and `main.js`. Bun builds `main.js` from `herdr/src` and the inbox's shared code in `core/`, so do not edit it. `bun build.ts` in `herdr/` rebuilds it.
+- `mods/inbox/mod.json` leaves the pane undocked. Opening `mod.open:inbox` on the Mac shows a 720 px wide overlay at 75% of the window height. `bun build.ts` in `herdr/` generates both the manifest and `main.js` from the build settings, `herdr/src` and `core/`.
 - The mod uses `herdr` for focus, panes, terminal labels, folder watching, file reads and writes, `exec` and `hc`, and `gpui-kit` and `gpui-base` for drawing.
 - It has no art and no layout.
 

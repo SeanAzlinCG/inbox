@@ -32,6 +32,12 @@ export function prNumberText(ref: string, number: string | number = splitRef(ref
   return `${SEPARATORS[forgeOfRef(ref)]}${number}`
 }
 
+/** Keep the repository name and forge-specific number together, even without a saved title. */
+export function prTitleText(ref: string, title: string | undefined): string {
+  const shortRef = ref.slice(ref.lastIndexOf('/') + 1)
+  return title ? `${shortRef} | ${title}` : shortRef
+}
+
 /** "PR" on GitHub, "merge request" on GitLab. */
 export function prNoun(ref: string): string {
   return forgeOfRef(ref) === 'gitlab' ? 'merge request' : 'PR'
