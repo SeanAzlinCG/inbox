@@ -1,5 +1,4 @@
-// Built by herdr/build.ts with Bun 1.4.4 from herdr/src and core/. Do not edit.
-// Built at 2026-12-10T07:26:20.010Z. 663394 characters follow.
+// Standalone Herdr Inbox. Built with Bun 1.4.4 from herdr/src and core/. See LICENSE.
 
 // src/main.ts
 import { View } from "gpui-kit";

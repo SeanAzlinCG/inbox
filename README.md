@@ -8,150 +8,19 @@ Even better, Inbox provides your agent a place to surface latent issues and oppo
 
 Inbox is available for Claude Code in the terminal and desktop app, Codex in the ChatGPT desktop app, and omp in the terminal. In the Herdr app, it can also open in a pane beside the terminal. Each variant is uniquely crafted for each platform, but works in same fundamental way in all of them.
 
-## How it works
-https://github.com/user-attachments/assets/a493119c-4d8b-46e0-a18a-bd0ecf041b6b
-
-
 ## Install
 
-If you're like me, just paste a link to this Github repo to your agent and ask it to install.
-
-If you want to do things the old way, proceed...
-
-### Claude Code
-
-In a Claude Code session in the terminal, type:
-
-```
-/plugin install inbox --marketplace SeanAzlinCG/inbox
-```
-
-Answer `y` to add the marketplace, then choose a scope. It starts working in
-that session. A user-scope install also covers Code sessions in the Claude
-desktop app on this machine.
-
-A desktop Code session over SSH ignores project and local scope plugins on
-your computer, so install the inbox on the remote host too. Whether it draws
-over SSH is not checked.
-
-To install from the Claude desktop app instead, open a Code session:
-
-1. Click **+** beside the prompt, then **Plugins**, then **Manage plugins**.
-2. On the Plugins page, click **Add** at the top right, then **Add
-   marketplace**, then **Add from a repository**.
-3. Type `SeanAzlinCG/inbox`, pick **inbox / petekp** from the list, and click
-   **Sync**.
-4. On Inbox, click **Add to this computer**, then **Continue** when the app
-   asks about a plugin that runs code.
-5. Go back to your session and type `/inbox` to open the pane.
-
-This installs it for your user account, so it works in the terminal too.
-`/plugin` does not run in the desktop app, and the inbox does not reach the
-app's cloud sessions.
-
-If your organization manages Claude Code, an inbox you install yourself
-works with two differences. After `/clear` or a resume, it loads that
-conversation's list at your first message. A permission prompt reaches the
-inbox about a second and a half after it appears. To get everything, ask
-an admin to list the inbox in your organization's managed settings.
-
-If your organization turns on `allowManagedModsOnly`, the inbox never
-appears, and nothing says why. Listing it in managed settings does not help.
-Ask an admin to ship it as one of your organization's mods.
-
-To update, run these, then `/reload-plugins` in any session that's already
-open:
+This fork ships only the Herdr pane. Install it alongside an existing, compatible Inbox host in Claude Code, Codex or omp. Without a host, there is no session data.
 
 ```sh
-claude plugin marketplace update inbox
-claude plugin update inbox
+git clone https://github.com/SeanAzlinCG/inbox.git
+cd inbox
+mods="${HERDR_APP_HOME:-$HOME/.config/herdr-app}/mods"
+mkdir -p "$mods" && mkdir "$mods/inbox" &&
+  cp herdr/mods/inbox/main.js herdr/mods/inbox/mod.json LICENSE "$mods/inbox/"
 ```
 
-Auto-update is off for this marketplace by default. Turn it on in the
-**Marketplaces** tab of `/plugin`, and the desktop app also updates the
-inbox in local Code sessions.
-
-- It makes two Sonnet calls after each of Claude's replies, one for the rows and one for the Status tab. See [Cost](#cost).
-- It needs Claude Code 2.1.333 or later, and CI tests it with 2.1.333. `plugin.json` declares it, and Claude Code 2.1.332 refuses to install the inbox below it.
-
-### Codex
-
-```sh
-codex plugin marketplace add SeanAzlinCG/inbox
-codex plugin add inbox@inbox
-```
-
-If your shell says `command not found: codex`, use the copy inside the
-ChatGPT app in place of `codex` in both commands:
-
-```sh
-/Applications/ChatGPT.app/Contents/Resources/codex-cli/CodexCLI.app/Contents/MacOS/codex
-```
-
-Then, in the ChatGPT desktop app, trust the plugin's hooks: open Settings,
-then Hooks, then Inbox, then Trust all. A hook icon beside the prompt's approval
-setting may also offer Allow all. Codex runs a plugin's
-hooks only after you trust them. On Codex 0.164.0 and later, an update stops
-the hooks, so trust them again after each update. To open the inbox, open the
-side panel. On its New tab page, click the Inbox tile, or if there is none,
-open the page's ⋯ menu and choose Inbox. This was checked on
-2026-11-21 in the ChatGPT app with Codex 0.171.
-
-[codex/README.md](codex/README.md) covers updating and running the `codex`
-command from inside the app.
-
-### omp
-
-```sh
-omp plugin marketplace add SeanAzlinCG/inbox
-omp plugin install inbox@inbox-omp
-```
-
-The inbox works with omp 18.12.3 through 19.4.10. `/clear` resets the inbox from
-omp 18.20.1. Older omp sends no event at `/clear`, so the cleared
-conversation's rows stay.
-
-The inbox starts working in the next omp session. `omp plugin list` shows it
-as `inbox@inbox-omp`. It reads `.omp-plugin/marketplace.json`, which omp looks
-for before the `.claude-plugin/` folder that Claude Code reads.
-
-To update, run these, then restart omp:
-
-```sh
-omp plugin marketplace update inbox-omp
-omp plugin upgrade inbox@inbox-omp
-```
-
-After each reply, the inbox makes two model calls, one to update the rows and one to write the Status tab. It uses
-the first of these that your omp can run:
-
-1. The model your `@inbox` role names.
-2. The newest Sonnet from your providers, `anthropic` first.
-3. Your `@smol` role.
-
-To set `@inbox`, add it under `modelRoles` in omp's `config.yml`, then restart
-omp:
-
-```yaml
-modelRoles:
-  inbox: anthropic/claude-sonnet-5-5
-```
-
-Only Sonnet is tested. Another model may work, but nobody has checked how well.
-
-Your provider bills each call at that model's rate.
-
-If `@inbox` is unset, or names a model omp cannot use, such as an unknown model
-or one you are not signed in to, the inbox uses the next choice. The panel's
-footer shows the model it uses. A model that omp can use but that fails when
-called does not fall through: that update fails, and the next reply retries it.
-Without a usable model, the footer says "no inbox model: set @inbox" and the
-inbox cannot update.
-
-### For all
-
-The PRs tab needs the GitHub CLI, `gh`, signed in. GitLab merge requests need
-the GitLab CLI, `glab`, signed in.
+The command stops if the destination already exists. Use a real directory, not a symlink.
 
 ## Using it
 
@@ -281,22 +150,7 @@ ChatGPT app has no such line. omp has a line with the same counts. It says
 
 In a Herdr app terminal, the inbox can open in a pane beside the terminal.
 
-1. Start Claude Code or omp in a Herdr app terminal, and type `/inbox`. The
-   first time, the inbox opens in the terminal and asks "Install the inbox's
-   Herdr mod?". Press Install. The ChatGPT app asks the same question on its
-   Inbox tab.
-2. Type `/inbox` again. The inbox opens in a pane to the right of the
-   terminal. Claude Code's Open inbox button does the same.
-3. The pane shows the inbox of the terminal you last focused in its tab. It has
-   Asks, Finds and PRs, and you can press every button. ← and → switch tabs,
-   `j` and `k` move between rows, and esc gives the keys back to the terminal.
-   Help lists the rest.
-
-Don't install saves your answer. Run `/inbox herdr` in Claude Code or omp to be
-asked again.
-
-[docs/herdr.md](docs/herdr.md) says how to open the pane beside the Codex CLI,
-which has no `/inbox`, and how to show what waits on you in Herdr's sidebar.
+Type `/inbox` in a supported host, or see [the pane recipe](herdr/RECIPE.md) for the manual split command.
 
 ## Cost
 

@@ -6,19 +6,17 @@ The inbox of your coding agent, drawn in a Herdr pane beside its terminal. It li
 
 ## Before you add it
 
-The mod only draws. The inbox itself runs inside Claude Code, Codex or omp and writes the session the mod reads. Install the inbox in one of them first, as the [README](../README.md#install) describes. Without it, the pane says there is no inbox in the terminal.
+The pane needs a separate Inbox host in Claude Code, Codex or omp to publish the session. This fork does not include those plugins. Without a publisher, the pane says there is no inbox in the terminal.
 
-The mod reads and writes files and runs two programs, on the computer where the agent's host runs:
+The mod reads and writes session files through Herdr:
 
 - It reads the session file the inbox writes under `<app home>/inbox/sessions/`.
 - It writes press files, collapse files and look reports under `<app home>/inbox/presses/<session id>/`, and sets a label on the terminal that wakes the agent's host to read them.
 - It runs `hc` to set that label, and the macOS `open` command on this computer for an Open button. Copy writes to this computer's clipboard.
 - For an agent on another Herdr machine, it reads and writes those files on that machine through Herdr, and runs `cksum` there every 2 seconds while its pane is on screen, to read the session only when it changed. An Open of a path there says it is on that machine.
-- It makes no network request. The pull request list comes from `gh`, which the agent's host runs.
+- It uses `ps` locally to detect a shared Codex daemon. The host handles model requests and pull request refreshes.
 
-You do not need to copy the mod yourself. When a host starts in a Herdr terminal and the mod is missing, the inbox asks "Install the inbox's Herdr mod?". Claude Code and omp ask in their own inbox, and the ChatGPT app asks in its Inbox tab. Install copies `main.js` and `mod.json` into `<app home>/mods/inbox/`. Each later start replaces an older copy. A `mods/inbox` that is a link, or a folder that holds no inbox build, is never written.
-
-To copy it yourself, put this folder's `mods/inbox/` into `<app home>/mods/`.
+Copy `mods/inbox/` and the repository's `LICENSE` as described in the [install instructions](../README.md#install). This build is user-managed. The reviewed host installer leaves it alone.
 
 The mod has no place in any layout. Type `/inbox` in Claude Code or omp to open it beside the terminal. Anywhere else, split a pane for it:
 
