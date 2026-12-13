@@ -50,12 +50,12 @@ The panel runs on the controller. It keeps its line layout, button focus and pag
 
 The look runs on the controller. It keeps its press queue and per-row refusal, its drawing, motion and springs. `left[sessionId]` keeps the controller's state of each session the look left, in memory only, as the look kept its state before. Its `LookConfig`: running marks pulsed, the title tint in steps, Undo from the session's close. What changes for the person:
 
-- It moves to another tab when the shown tab is empty and rows arrive ([#675](https://github.com/petekp/inbox/issues/675)).
+- It moves to another tab when the shown tab is empty and rows arrive ([#675](https://github.com/SeanAzlinCG/inbox/issues/675)).
 - Opening the look, or switching to another session, shows Asks when a row waits there.
 - Each tab keeps its own cursor, and new rows can open with no row picked.
 - A click that opens a row guards that row's buttons from a second click for `PRESS_GUARD_MS`.
 - A close by the agent waits while the list was used within `FOLD_QUIET_MS`.
-- A pointer moving or a wheel scrolling over the list counts as list use, so it holds a due fold, an arrival and an agent's close ([#673](https://github.com/petekp/inbox/issues/673)).
+- A pointer moving or a wheel scrolling over the list counts as list use, so it holds a due fold, an arrival and an agent's close ([#673](https://github.com/SeanAzlinCG/inbox/issues/673)).
 - A refused or stale reply reopens its field only when the person has not moved. A refused goal reopens its field on the Status page too, in the looks that run on the controller, omp and Herdr.
 - While Help shows, a row's keys do nothing, as the shared Help rule says, so `u` no longer sends Undo there. A row that arrives under Help starts its title tint when Help closes.
 - A session the look left keeps its press queue while a press is out or an ended press has not reached the controller, so a second switch loses no press's end.

@@ -75,7 +75,7 @@ The pace matches the launch video's, which Pete approved, or is slower:
 | 3 | 19.5–33.0 s | 30.3 s | `/inbox` goes in, and omp's menu shows the inbox command. Enter opens the panel with the question, its answers in a row and "300 ms (recommended)" selected, and the session above dims. It holds 8.5 s. Enter answers it, and the row reads ✓ 300 ms. | It anticipates what you'll want to do with each item. |
 | 4 | 33.0–42.7 s | 75.1 s | Tab switches to Finds. The issue is open, with its description and Fix, File issue, Reply, Explain, Discuss and Dismiss, and holds 5.6 s. Enter on Fix hands it to the agent. The row reads "Fix", then "Queued: Fix". Above the panel, dimmed, the agent's thinking and then its edit stream in. | It also catches issues and opportunities your agent notices along the way. |
 | 5 | 42.7–50.3 s | 83.5 and 109.1 s | Esc closes the panel. The band reads "Nothing needed", spotlit, and the agent goes on building the fade. One dissolve skips to the agent closing the finding it fixed: under its check's output, omp shows "Inbox close" and "Closed: Looking back at a glance selects it instantly", held still until the end card. | Your agent manages Inbox so it's always up to date. |
-| 6 | 50.3–56.3 s | | The end card: streams of light leave the window's lines and braid through "inbox", with `github.com/petekp/inbox` under it. | |
+| 6 | 50.3–56.3 s | | The end card: streams of light leave the window's lines and braid through "inbox", with `github.com/SeanAzlinCG/inbox` under it. | |
 
 The end card starts 0.8 s before its beat, over beat 5's last moments, as in the launch video. It runs 6 s, so the address reads for about 3 s.
 

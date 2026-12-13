@@ -75,9 +75,9 @@ export const unrelatedTask: Replay = {
       call: {
         kind: 'reply',
         person:
-          "Without editing files: rank my open PRs in petekp/inbox-release-sample with #3 first, then #1. Record a task for me to sign in to npm before publishing. And record a design-choice question for me: should clamp.js's error name its bounds lo/hi or min/max?",
+          "Without editing files: rank my open PRs in SeanAzlinCG/inbox-release-sample with #3 first, then #1. Record a task for me to sign in to npm before publishing. And record a design-choice question for me: should clamp.js's error name its bounds lo/hi or min/max?",
         activity: [
-          'inbox order_prs: petekp/inbox-release-sample #3, #1',
+          'inbox order_prs: SeanAzlinCG/inbox-release-sample #3, #1',
           'inbox record: task "Sign in to npm before publishing"',
           'inbox record: question "Should clamp.js\'s error name its bounds lo/hi or min/max?"',
         ],

@@ -31,7 +31,7 @@ The end card shows two lines and nothing else:
 
 ```
 inbox
-github.com/petekp/inbox
+github.com/SeanAzlinCG/inbox
 ```
 
 Reason: a viewer can't type install commands from a video. The repo's README has them.

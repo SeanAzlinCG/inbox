@@ -40,7 +40,7 @@ Highest precedence first: [PLD#name-conflicts]
 - Cowork "sources its skills, plugins, and connectors from this Customize configuration, which syncs through your claude.ai account, not from the CLI's `~/.claude` directory." [desktop#extend-claude-code] Inference: `CLAUDE_CODE_PLUGIN_DIRS` does not reach Claude mode.
 - Component support by app ("Chat" = claude.ai web, desktop and mobile chats; "Cowork" = desktop tasks; "Claude Code" = terminal, IDE extensions, desktop Code tab): hooks are ignored in Chat and load in Cowork and Code; local MCP is ignored in Chat and loads in Cowork "when the Cowork session runs on your computer"; `bin/` "Can't be installed" in Chat or Cowork; "The directory lists a mod … for Claude Code." [PS-claude#compare-component-support-by-app]
   - Inference: the mod can't run in Claude mode. A local MCP server with an MCP Apps view (as the Codex plugin uses) is the only documented path there. Whether Cowork runs `modules` is unknown.
-- Org sync from claude.ai needs a private or internal repo, so `petekp/inbox` can't be org-synced as it is. [PH#distribute-through-organization-settings]
+- Org sync from claude.ai needs a private or internal repo, so `SeanAzlinCG/inbox` can't be org-synced as it is. [PH#distribute-through-organization-settings]
 - The Anthropic directory: "One listing there reaches people on claude.ai, in Cowork, and in Claude Code"; a listed plugin loads in Claude Code as `<name>@synced`. [PP#submit-to-anthropics-directory]
 
 ## Org plugin controls (beyond the mod guard)

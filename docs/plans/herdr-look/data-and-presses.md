@@ -112,7 +112,7 @@ Each host applies it with the shared `core/remote/herdr-app.ts:startHerdrFile`, 
 - The host's own look in progress, as in the Codex tab, stays open.
 - The drain applies a folder's files in time order: a press by `pressedAt`, a look by `endedAt`. A look file sets no `lastHerdrPress`, so the next publish names no press.
 
-The Herdr look writes no look file yet. A subject counted as seen loses its was and merged lines for good, and a finished child row under it leaves the page. So the look must report only rows it can tell were on screen. Telling that needs a probe of the Herdr app's layout first. [Issue #388](https://github.com/petekp/inbox/issues/388) tracks it.
+The Herdr look writes no look file yet. A subject counted as seen loses its was and merged lines for good, and a finished child row under it leaves the page. So the look must report only rows it can tell were on screen. Telling that needs a probe of the Herdr app's layout first. [Issue #388](https://github.com/SeanAzlinCG/inbox/issues/388) tracks it.
 
 ## Presses that send a message
 

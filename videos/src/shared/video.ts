@@ -51,7 +51,7 @@ export function totalFrames(placed: { start: number; length: number }[], fps: nu
 /** How long the end card starts before its beat, over the last moments of the beat before it, in seconds. */
 export const END_CARD_LEAD = 0.8
 /** The end card's word and the address under it. */
-export const END_CARD = { word: 'inbox', repo: 'github.com/petekp/inbox', lead: END_CARD_LEAD }
+export const END_CARD = { word: 'inbox', repo: 'github.com/SeanAzlinCG/inbox', lead: END_CARD_LEAD }
 
 /** A still at each caption's first moment, once its words have risen in, and at its last frame. */
 export function captionMarks(captions: CaptionSpan[], fps: number): Cut['marks'] {

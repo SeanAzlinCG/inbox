@@ -36,8 +36,8 @@ Terms:
 
 | Where | How | Source |
 |---|---|---|
-| Terminal session | `/plugin install inbox --marketplace petekp/inbox` (2.1.275+; asks to confirm a new marketplace) | [PI#add-and-install-in-a-session] |
-| Shell | `claude plugin install inbox --marketplace petekp/inbox` (2.1.292+; no confirmation; user scope; prints `Successfully installed plugin: <id> (scope: <scope>)`) | [PI#add-and-install-from-your-shell] |
+| Terminal session | `/plugin install inbox --marketplace SeanAzlinCG/inbox` (2.1.275+; asks to confirm a new marketplace) | [PI#add-and-install-in-a-session] |
+| Shell | `claude plugin install inbox --marketplace SeanAzlinCG/inbox` (2.1.292+; no confirmation; user scope; prints `Successfully installed plugin: <id> (scope: <scope>)`) | [PI#add-and-install-from-your-shell] |
 | Desktop Code mode (local or SSH) | "+ > Plugins > Add plugin", which "shows available plugins from your configured marketplaces". No add-marketplace control is documented. `/plugin` replies "isn't available in this environment". | [PI#install-a-plugin; desktop#install-plugins; PT#plugin-isnt-available-in-this-environment] |
 | VS Code | `/plugins` opens Manage plugins | [PI#install-a-plugin] |
 | `claude -p`, SDK, claude.ai/code | `/plugin` unavailable. Installed plugins load. SDK `plugins` option loads as `@inline`. | [PI#other-places-you-run-claude-code] |

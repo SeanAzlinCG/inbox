@@ -29,7 +29,7 @@ Status: built.
    - This replaces the rule that the Status call reads no inbox text. It now reads each open ask's id and first words, so it can link the ask. It never restates one.
 7. **Work filed for later closes as done, with ✓.** The Status call closes a piece the person files out of the session's plan with DONE and the text "filed for later". A piece set aside to come back to in the session stays queued.
    - Reason: filed work left open sat as ○ beside the work still to do. Where it stands says it was filed, so the person can tell it from delivered work.
-   - A mark of its own for filed work would be a new feature. [#137](https://github.com/petekp/inbox/issues/137) is closed as not planned.
+   - A mark of its own for filed work would be a new feature. [#137](https://github.com/SeanAzlinCG/inbox/issues/137) is closed as not planned.
 8. **No buttons that act on an ask or a finding.**
    - Reason: an Answer or Fix button on a row would make the Status a weaker copy of Asks and Finds, with less context.
 9. **Code follows running work from host events, and draws each as a child row under its subject.** A child is a subagent, a workflow run or a Herdr delegate. A background command or a Monitor task is not one. The model only links a child to a subject.

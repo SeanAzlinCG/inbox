@@ -90,7 +90,7 @@ the version each names, and the Claude Code changelog.
   sessions ran them without the values they ask for. Values entered earlier in
   a terminal must be entered again in that tab." The inbox declares no
   `userConfig` (`.claude-plugin/plugin.json`), so it asks for no values. The
-  standard install uses the `petekp/inbox` Git marketplace. Not affected.
+  standard install uses the `SeanAzlinCG/inbox` Git marketplace. Not affected.
   Open question [51](unknowns-engine.md#unknown-and-how-to-check-engine-and-api) stays open: it asks whether `userConfig` values
   reach `register(on, options)` in Code mode, and this note adds that a Code
   tab session of a folder-marketplace plugin could run without them on a
@@ -99,7 +99,7 @@ the version each names, and the Claude Code changelog.
 - **Notes only, from the desktop notes.** Cowork plugins and skills now work
   in scheduled tasks. A Cowork MCP tool that needs a person asks only on the
   in-app card. `allowedPluginMarketplaces` checks `expectedName` when a source
-  moves, so the marketplace name `inbox` and the source `petekp/inbox` must
+  moves, so the marketplace name `inbox` and the source `SeanAzlinCG/inbox` must
   stay stable. A third-party local MCP server whose `env` uses only `${VAR}`
   now runs. The inbox registers no MCP server of its own in Claude Code.
 - **Send now (2.1.309).** "Fixed ctrl+enter (send now) only queuing a message

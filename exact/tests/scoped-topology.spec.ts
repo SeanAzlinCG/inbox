@@ -557,7 +557,7 @@ test('projectScopedSnapshot matches exact model.contract shapes with zero excess
     findings: [{ id: 'f1', kind: 'issue', title: 'Found issue', detail: 'Details', path: null, at: now - 500 }],
     prs: [
       {
-        ref: 'petekp/inbox#1369',
+        ref: 'SeanAzlinCG/inbox#1369',
         number: 1369,
         title: 'PR title',
         status: 'Checks passed',

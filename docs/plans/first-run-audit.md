@@ -28,13 +28,13 @@ Claude Code in a Herdr terminal answers the first `/inbox` with "Opened the inbo
 
 In the walk, none of these reached them: a click, Ctrl+X Tab sent as key events, and keys sent with `hc`. The same key events moved focus in Terminal.app. The 2026-11-19 audit hit the same wall. Whether a person's real click works in Herdr is unverified.
 
-Since [#723](https://github.com/petekp/inbox/issues/723), y presses Install and q presses Don't install, as a row's keys press its buttons.
+Since [#723](https://github.com/SeanAzlinCG/inbox/issues/723), y presses Install and q presses Don't install, as a row's keys press its buttons.
 
 #### 2. After an Install pressed elsewhere, `/inbox` still says Herdr has no inbox mod
 
 This gap from the last audit still holds on v0.6.0. Install was pressed on the Codex tab, and the Herdr mod landed. `/inbox` in the running Claude Code still opened in the terminal and said the mod was missing. A restart fixed it. On `next`, `hooks/mod/mod-herdr.ts` still refreshes `appTerminal.hasMod` only at turn-on, when it publishes, and after its own press. The `showAsk` poll that sees the other session's answer does not refresh it. The README's Herdr steps tell the user to restart.
 
-We recommend refreshing `hasMod` when that poll sees the answer, then removing the README sentence. Issue [#650](https://github.com/petekp/inbox/issues/650) tracks it.
+We recommend refreshing `hasMod` when that poll sees the answer, then removing the README sentence. Issue [#650](https://github.com/SeanAzlinCG/inbox/issues/650) tracks it.
 
 ### Confusion
 
@@ -42,7 +42,7 @@ We recommend refreshing `hasMod` when that poll sees the answer, then removing t
 
 This gap from the last audit still holds, seen again on the desktop app. Claude asked its question in its own dialog, and the Asks tab said "Nothing needed" beside it. `openDialog` in `hooks/mod/mod-dialogs.ts` saves the open dialog, and only the Herdr sidebar line reads it.
 
-We recommend showing an open dialog in the Asks tab, or saying in the empty Asks tab that Claude is waiting on its dialog. Issue [#649](https://github.com/petekp/inbox/issues/649) tracks it.
+We recommend showing an open dialog in the Asks tab, or saying in the empty Asks tab that Claude is waiting on its dialog. Issue [#649](https://github.com/SeanAzlinCG/inbox/issues/649) tracks it.
 
 #### 4. A new Claude Code session shows no sign of the inbox until the first reply
 
@@ -109,5 +109,5 @@ Fixed in the terminal and the desktop app. The button reads "Go to inbox" while 
 - omp ran no model turn. Its Anthropic sign-in in the VM had expired, and signing in again needed a password. The install, the band, the panel and its empty states were seen.
 - Gap 1 could not tell a harness limit from a product bug.
 - A key test in Herdr sent "2" to Claude Code as a message, and Claude replied. The Herdr captures after that come from a session with one reply, so they do not show Herdr before the first reply.
-- Issue [#648](https://github.com/petekp/inbox/issues/648), a question the agent never asked, did not show in this walk. It is still open.
+- Issue [#648](https://github.com/SeanAzlinCG/inbox/issues/648), a question the agent never asked, did not show in this walk. It is still open.
 - The desktop agent asked in its own dialog, so the desktop pane showed no Asks row from the agent.

@@ -37,7 +37,7 @@ Before a release:
 
 1. Push the release commit to `directory-test`.
 2. In [claude.ai/directory/manage](https://claude.ai/directory/manage), choose **Submit new**, then **Plugin bundle**.
-3. Enter `petekp/inbox@directory-test` and press **Validate**.
+3. Enter `SeanAzlinCG/inbox@directory-test` and press **Validate**.
 4. Read the findings. Release only when they show no block, and add each new block to Fixes.
 5. Delete the draft. Drafts count toward the directory's limit of 10 submissions a day.
 

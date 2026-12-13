@@ -30,7 +30,7 @@ scratch plugin, not kept code.
 8. **The marketplace file, if the plugin lives in this repo.** Codex also reads
    `.claude-plugin/marketplace.json` as a marketplace path [documented]. Check
    whether `.agents/plugins/marketplace.json` takes precedence, so
-   `codex plugin marketplace add petekp/inbox` doesn't read the mod's listing.
+   `codex plugin marketplace add SeanAzlinCG/inbox` doesn't read the mod's listing.
 
 ### Step 0 results
 

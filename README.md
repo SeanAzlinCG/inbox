@@ -23,7 +23,7 @@ If you want to do things the old way, proceed...
 In a Claude Code session in the terminal, type:
 
 ```
-/plugin install inbox --marketplace petekp/inbox
+/plugin install inbox --marketplace SeanAzlinCG/inbox
 ```
 
 Answer `y` to add the marketplace, then choose a scope. It starts working in
@@ -39,7 +39,7 @@ To install from the Claude desktop app instead, open a Code session:
 1. Click **+** beside the prompt, then **Plugins**, then **Manage plugins**.
 2. On the Plugins page, click **Add** at the top right, then **Add
    marketplace**, then **Add from a repository**.
-3. Type `petekp/inbox`, pick **inbox / petekp** from the list, and click
+3. Type `SeanAzlinCG/inbox`, pick **inbox / petekp** from the list, and click
    **Sync**.
 4. On Inbox, click **Add to this computer**, then **Continue** when the app
    asks about a plugin that runs code.
@@ -77,7 +77,7 @@ inbox in local Code sessions.
 ### Codex
 
 ```sh
-codex plugin marketplace add petekp/inbox
+codex plugin marketplace add SeanAzlinCG/inbox
 codex plugin add inbox@inbox
 ```
 
@@ -103,7 +103,7 @@ command from inside the app.
 ### omp
 
 ```sh
-omp plugin marketplace add petekp/inbox
+omp plugin marketplace add SeanAzlinCG/inbox
 omp plugin install inbox@inbox-omp
 ```
 
