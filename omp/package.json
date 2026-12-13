@@ -1,6 +1,6 @@
 {
   "name": "inbox-omp",
-  "version": "0.9.3",
+  "version": "0.9.4",
   "private": true,
   "type": "module",
   "description": "Inbox tools and /inbox for omp in Herdr app terminals",
