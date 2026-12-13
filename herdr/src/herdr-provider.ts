@@ -30,6 +30,7 @@ export type HerdrTerminalRecord = {
   address: string
   parent?: string | null
   tabName?: string | null
+  spaceName?: string
   title?: string | null
   name?: string | null
   labels?: Record<string, string | undefined> | null
@@ -194,7 +195,7 @@ export class HerdrProvider {
       const sessionKey = sessionKeyOf('herdr', machine ?? 'local', sessionId)
       const tabId = t.labels?.['herdr.tab']
       const sharedTab = Boolean(tabId && (tabSessionCounts.get(tabId) ?? 0) > 1)
-      const name = herdrSessionTitle({
+      const agentName = herdrSessionTitle({
         explicitTitle: t.labels?.['inbox.title'],
         tabName: t.tabName,
         where: t.labels?.['where'],
@@ -204,6 +205,8 @@ export class HerdrProvider {
         sharedTab,
         fallback: sessionId,
       })
+      const space = t.spaceName?.trim()
+      const name = space && !agentName.startsWith(`${space} - `) ? `${space} - ${agentName}` : agentName
       const role = normalizeSessionRole(t.labels?.['inbox.role'] ?? t.labels?.['fleet.role'])
       const directParentKey = resolveRef(t.labels?.['inbox.parent'] ?? t.labels?.['fleet.parent'], machine)
       const nativeParentKey = resolveRef(t.parent, machine)

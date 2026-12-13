@@ -8,6 +8,7 @@ import type { RowView } from '../../core/view/rows'
 import { demoSession } from '../../core/view/demo'
 import { closeItem } from '../../core/domain/ledger-close'
 import type { Closed } from '../../types'
+import { emptySession } from '../../core/view/session-files'
 import { sessionView } from '../../core/view/session-view'
 import { goalKeyPlan, statusKeyPlan } from '../../core/view/status-keys'
 import { shownTabs } from '../../core/view/tabs'
@@ -33,6 +34,43 @@ const plannedLabels = (row: RowView, isAllShown: boolean) => {
 }
 
 const rowsOf = (blocks: Block[]) => blocks.filter((b): b is RowBlock => b.kind === 'row')
+
+test('Herdr Status shows snapshot activity and counts open PRs even when none need attention', () => {
+  const session = emptySession()
+  const status = () => {
+    const followed: Followed = { is: 'session', terminal: 'vm/t1', sessionId: 's1', machine: 'vm', appHome: null }
+    const read = readSession(demoEnvelopeText({ herdrOnly: true, session, agent: 'omp', host: 'omp' }))
+    const screen = screenOf(followed, read, uiOn('overview'), lookPresses(read))
+    if (screen.is !== 'inbox') throw new Error('Expected a session')
+    return screen.blocks
+  }
+  expect(status()).toMatchObject([{
+    empty: { title: 'omp · Idle', hint: 'No replies yet' },
+    under: { text: 'Asks 0 · Finds 0 · Open PRs 0', buttons: [] },
+  }])
+
+  const demo = demoSession(NOW, AGENT)
+  session.presence.isTurnRunning = true
+  session.presence.lastReplyAt = NOW - 1000
+  const [open, merged] = Object.values(demo.prViews.views)
+  session.ledger = {
+    ...session.ledger,
+    items: [demo.ledger.items[0]!],
+    findings: [demo.ledger.findings[0]!],
+    prs: [open!.ref, merged!.ref],
+  }
+  session.prViews = {
+    ...session.prViews,
+    views: {
+      [open!.ref]: { ...open!, state: 'OPEN', isYours: true, wasSeenOpen: true, checks: [], threads: [], mergeable: 'MERGEABLE' },
+      [merged!.ref]: { ...merged!, state: 'MERGED', isYours: true, wasSeenOpen: true },
+    },
+  }
+  expect(status()).toMatchObject([{
+    empty: { title: 'omp · Working', hint: 'Last reply just now' },
+    under: { text: 'Asks 1 · Finds 1 · Open PRs 1', buttons: [] },
+  }])
+})
 
 test('the Herdr-only host keeps PR links without offering changes or CI retries', () => {
   const followed: Followed = { is: 'session', terminal: 't1', sessionId: 's1', machine: null, appHome: null }

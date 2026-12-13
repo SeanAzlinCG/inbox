@@ -1,4 +1,4 @@
-import { prNumberText, prPageOf } from '../../core/domain/forge'
+import { prPageOf, prTitleText } from '../../core/domain/forge'
 import type { Precondition } from '../../core/domain/preconditions'
 import type { RowPress } from '../../core/domain/presses'
 import type { PrPress } from '../../core/view/pr-press'
@@ -298,8 +298,8 @@ export function drawScopedScreen(o: {
     return {
       kind: 'pr',
       id: blockId,
-      number: prNumberText(row.pr.ref, row.pr.number),
-      title: row.pr.title,
+      prRef: row.pr.ref,
+      title: prTitleText(row.pr.ref, row.pr.title),
       status: { text: row.pr.status, tone: row.pr.tone },
       unlisted,
       error: null,

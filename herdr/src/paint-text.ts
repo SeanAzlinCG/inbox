@@ -1,6 +1,8 @@
 import { div } from 'gpui-kit'
 import type { Color, Element } from 'gpui-kit'
 import { h_flex } from 'gpui-base'
+import { prUrlOf } from '../../core/domain/forge'
+import { githubRef } from '../../core/runtime/host-prs'
 import type { DrawnSpan } from '../../core/view/inline'
 import { DOT } from '../../core/view/rows'
 import type { Aged, Tone } from './blocks'
@@ -11,6 +13,39 @@ import { CONTROL_GAP, INSIDE_GAP, colorOf, faintOf, tint } from './paint-theme'
 import type { Theme } from './paint-theme'
 
 export const NO_BREAK_SPACE = '\u00a0'
+
+/** Only the ref and issue IDs are links. Never interpret PR title text as Markdown or a URL. */
+export function prTitleEl(id: string, ref: string, title: string, t: Theme, inert: boolean): Element {
+  const github = ref.replace(/^github\.com\//i, '')
+  const link = (text: string, url: string, offset: number) =>
+    statusPartEl(text)
+      .id(`pr-link ${id} ${offset}`)
+      .text_color(t.ansi6)
+      .underline()
+      .when(!inert, e => e.cursor_pointer().on_click((_, cx) => {
+        cx.stop_propagation()
+        cx.open_url(url)
+      }))
+
+  const line = h_flex().min_w(0).flex_wrap().items_baseline().gap_x(4)
+  for (const { 0: word, index } of title.matchAll(/\S+/g)) {
+    if (index === 0) {
+      line.child(githubRef(github) ? link(word, prUrlOf(github), 0) : statusPartEl(word))
+      continue
+    }
+    let end = 0
+    let group: Element | undefined
+    for (const match of word.matchAll(/\b[A-Z][A-Z0-9]*-[1-9]\d*\b/g)) {
+      group ??= h_flex().min_w(0).max_w_full().items_baseline()
+      if (match.index > end) group.child(statusPartEl(word.slice(end, match.index)))
+      group.child(link(match[0], `https://linear.app/caseguild/issue/${match[0]}`, index + match.index))
+      end = match.index + match[0].length
+    }
+    if (group && end < word.length) group.child(statusPartEl(word.slice(end)))
+    line.child(group ?? statusPartEl(word))
+  }
+  return line
+}
 
 /**
  * A paragraph of two colors. gpui-kit has no inline span, so each word is an item of a wrapping row, followed by a

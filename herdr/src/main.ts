@@ -30,6 +30,7 @@ import type { LastDraw, LeftSession } from './controller'
 import type { TabCell } from './draw'
 import type { ReadSession } from '../../core/remote/herdr-read'
 import { BESIDE_PANES_KEY, besidePanesOf, follow, placementOf, splitPaneOf, tabOf } from './follow'
+import { addressOn, machineOf } from './machine'
 import { CodexDaemonAnswers } from './codex-daemon'
 import type { Followed } from './follow'
 import { keyMove } from './keys'
@@ -306,22 +307,29 @@ export default class Inbox extends View {
   track(cx: Context): void {
     const placement = placementOf(props())
     const paneList = panes()
-    const tabById = new Map<string, { name?: string; named?: boolean }>()
+    const tabById = new Map<string, { name: string | null; space: string }>()
+    const spaceById = new Map<string, string>()
     for (const space of spaces()) {
-      for (const tab of space.tabs as readonly { id: string; name?: string; named?: boolean }[]) {
-        tabById.set(tab.id, tab)
+      spaceById.set(space.id, space.name)
+      for (const tab of space.tabs) {
+        tabById.set(tab.id, { name: tab.named ? tab.name : null, space: space.name })
       }
     }
     const terminalRecords = terminals().map(({ address, parent, title, name, labels, program, foreground }) => {
-      const tabId = labels?.['herdr.tab']
+      // Remote core labels are machine-local, while the GUI qualifies tab and space IDs.
+      const machine = machineOf(address)
+      const rawTab = labels?.['herdr.tab']
+      const tabId = rawTab ? addressOn(machine, rawTab) : paneList.find(p => p.terminal === address)?.tab
       const tab = tabId ? tabById.get(tabId) : undefined
+      const spaceId = labels?.['herdr.space']
       return {
         address,
         parent: typeof parent === 'string' ? parent : null,
-        tabName: tab ? (tab.named ? (tab.name ?? null) : null) : undefined,
+        tabName: tab?.name,
+        spaceName: tab?.space ?? (spaceId ? spaceById.get(addressOn(machine, spaceId)) : undefined),
         title: typeof title === 'string' ? title : null,
         name: typeof name === 'string' ? name : null,
-        labels,
+        labels: tabId && tabId !== rawTab ? { ...labels, 'herdr.tab': tabId } : labels,
         program,
         foreground,
       }

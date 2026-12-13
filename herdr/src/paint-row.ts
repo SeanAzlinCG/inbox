@@ -20,6 +20,7 @@ import { isRowHoverable } from './paint-highlight'
 import { panelId, restId } from './heights'
 import { markTintOf, titleColorOf } from './paint-title-tint'
 import { titleTextEl } from './paint-title-text'
+import { prTitleEl } from './paint-text'
 import { addedLinesEls, titleLineEls } from './paint-row-lines'
 import { withDropped } from './body-lines'
 import { isSideBySide, trunkEl } from './paint-tree'
@@ -52,7 +53,9 @@ export function rowEl(r: RowBlock, p: Paint): Element {
         .child(isTrunkFadingWithForm ? swapFadeEl(trunkSwapOf(swap, r, p), trunk) : panelFadeEl(r, m, p, trunk)),
     )
     .child(swap?.isMarkFaded ? swapFadeEl(swap, mark) : mark)
-    .child(titleTextEl(r, p, titleColorOf(r, p)))
+    .child(shown.prRef
+      ? prTitleEl(r.id, shown.prRef, shown.title, t, isInert).flex_1().text_color(titleColorOf(r, p))
+      : titleTextEl(r, p, titleColorOf(r, p)))
     .when(shown.age !== null, e => {
       const age = div()
         .id(`age ${r.id}`)

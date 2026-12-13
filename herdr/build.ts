@@ -15,7 +15,7 @@ const here = dirname(fileURLToPath(import.meta.url))
 const out = join(here, 'mods', 'inbox')
 const isCheck = process.argv[2] === '--check'
 const APP_MODULES = ['gpui-kit', 'gpui-base', 'herdr']
-const MOD_JSON = `${JSON.stringify({ place: 'none' })}\n`
+const MOD_JSON = `${JSON.stringify({ place: 'none', overlay: { width: 720, height: 0.75 } })}\n`
 
 const { devDependencies } = (await Bun.file(join(here, 'package.json')).json()) as {
   devDependencies: Record<string, string>

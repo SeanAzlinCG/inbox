@@ -406,10 +406,10 @@ test('Herdr scoped Help button toggles help, open-ended asks offer Go to session
     const block = prsDraw.blocks.find(b => b.kind === 'pr' && b.title === title)
     return block?.kind === 'pr' ? block.buttons.map(b => [b.label, b.hotkey ?? null]) : []
   }
-  expect(prButtonsOf('Name the release')).toEqual([['Open PR', null]])
-  expect(prButtonsOf('Tidy the release notes')).toEqual([
+  expect(prButtonsOf('app#7 | Name the release')).toEqual([['Open PR', null]])
+  expect(prButtonsOf('app#8 | Tidy the release notes')).toEqual([
     ['Open PR', null],
     ['Dismiss', null],
   ])
-  expect(prButtonsOf('A merge request with no page')).toEqual([['Dismiss', null]])
+  expect(prButtonsOf('g!1 | A merge request with no page')).toEqual([['Dismiss', null]])
 })

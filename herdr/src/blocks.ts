@@ -148,6 +148,7 @@ export type RowBlock = {
   tree?: TreeStroke[]
   mark: Mark | null
   title: string
+  prRef?: string
   age: string | null
   /**
    * The row's press status, or a Closed line's outcome, with the press result it reads when it has one. `aged` is its
@@ -275,7 +276,7 @@ export type StatusLine = {
 export type PrBlock = {
   kind: 'pr'
   id: string
-  number: string
+  prRef: string
   title: string
   /** Null while the PR reads ready from a view that is not fresh: `shownReadiness`. */
   status: { text: string; tone: Tone } | null

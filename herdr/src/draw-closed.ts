@@ -8,7 +8,9 @@ import type { LookUi } from './draw'
 
 const markOf = (m: ResultMark): Mark => ({ text: m.text, tone: m.tone ?? 'muted', isRunning: m.isRunning })
 
-function closedBlock(d: ClosedLineView, now: number): RowBlock {
+type ClosedLine = ClosedLineView & { prRef?: string }
+
+function closedBlock(d: ClosedLine, now: number): RowBlock {
   const { action, sessionKey } = d
   const closedDoes: Does = action ? { is: 'press', press: action.press, effects: [], kind: null } : { is: 'nothing' }
 
@@ -18,6 +20,7 @@ function closedBlock(d: ClosedLineView, now: number): RowBlock {
     depth: 1,
     mark: markOf(d.mark),
     title: d.title,
+    prRef: d.prRef,
     age: shortAgo(now - d.at),
     feedback: { text: d.outcome, tone: d.isFailed ? 'error' : 'muted', source: null },
     settled: null,
@@ -39,7 +42,7 @@ function closedBlock(d: ClosedLineView, now: number): RowBlock {
  */
 export function closedFoldBlocks(
   kind: FoldKind,
-  closed: ClosedLineView[],
+  closed: ClosedLine[],
   settled: ReadonlySet<string>,
   ui: Pick<LookUi, 'unfolded' | 'closedAll'>,
   now: number,

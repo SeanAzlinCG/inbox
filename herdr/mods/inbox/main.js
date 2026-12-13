@@ -180,6 +180,10 @@ function splitRef(ref) {
 function prNumberText(ref, number = splitRef(ref).number) {
   return `${SEPARATORS[forgeOfRef(ref)]}${number}`;
 }
+function prTitleText(ref, title) {
+  const shortRef = ref.slice(ref.lastIndexOf("/") + 1);
+  return title ? `${shortRef} | ${title}` : shortRef;
+}
 function prNoun(ref) {
   return forgeOfRef(ref) === "gitlab" ? "merge request" : "PR";
 }
@@ -426,6 +430,7 @@ function parseRef(ref) {
 
 // ../core/domain/pr-fetch.ts
 var MAX_PRS = 12;
+var MAX_ORDERED_PRS = 30;
 var PR_SHARED_MS = 120000;
 var PRS_REFRESH_MS = 120000;
 var PR_POLL_MS = 15000;
@@ -4057,10 +4062,6 @@ function prRefreshActions(row) {
 var PR_REOPENING_LABEL = "Reopening…";
 var PR_REOPEN_FAILED_LABEL = "Could not reopen";
 var PR_MARK_PREFIX = prMarkId("");
-function lineTitle(ref, title) {
-  const number = prNumberText(ref);
-  return title ? `${number} ${title}` : number;
-}
 var prNotReturned = (ref) => `${forgeName(forgeOfRef(ref))} did not return it`;
 function reopenFailure(last, prState, links, ref) {
   const isWithoutView = prState.views[ref] === undefined && isTracked(prState, links, ref);
@@ -4081,7 +4082,7 @@ function closedPrOf(ref, last, prState, links) {
       how: "dismissed",
       outcomeLabel: PR_REOPENING_LABEL,
       mark: { text: RUNNING_MARK, isRunning: true },
-      title: lineTitle(ref, last.prTitle),
+      title: prTitleText(ref, last.prTitle),
       closedAt: last.dismissedAt ?? last.at,
       canRestore: false
     };
@@ -4093,7 +4094,7 @@ function closedPrOf(ref, last, prState, links) {
       outcomeLabel: `${PR_REOPEN_FAILED_LABEL}: ${failure}`,
       isFailed: true,
       mark: closedMark("dismissed", null),
-      title: lineTitle(ref, last.prTitle),
+      title: prTitleText(ref, last.prTitle),
       closedAt: last.dismissedAt ?? last.at,
       canRestore: true
     };
@@ -4105,7 +4106,7 @@ function closedPrOf(ref, last, prState, links) {
     how: close.how,
     outcomeLabel: close.outcome,
     mark: closedMark(closedState(close), null),
-    title: lineTitle(ref, last.prTitle ?? prState.views[ref]?.title),
+    title: prTitleText(ref, last.prTitle ?? prState.views[ref]?.title),
     closedAt: last.at,
     canRestore: true
   };
@@ -8175,7 +8176,6 @@ var END_SPACE = 2 * EDGE;
 var MARK_W = MARK_PT;
 var TEXT_X = EDGE + MARK_W;
 var NEST = MARK_W;
-var NARROW_PANE = 280;
 var BUTTON_H = 7 * SPACE_UNIT;
 var BUTTON_PAD_Y = (BUTTON_H - LINE_HEIGHT) / 2 - BUTTON_BORDER_PT;
 var BOX_RADIUS = 10;
@@ -8187,7 +8187,6 @@ var HELP_ICON = 14;
 var HELP_ICON_TEXT = 10;
 var SEP = " · ";
 var paneFit = (reported, zoom) => ({
-  isNarrow: reported.paneWidth / zoom < NARROW_PANE,
   listRoom: reported.listHeight === null ? null : Math.max(0, reported.listHeight / zoom - EDGE - END_SPACE),
   rowTextRoom: Math.max(0, reported.paneWidth / zoom - TEXT_X - EDGE),
   tabRowRoom: Math.max(0, reported.paneWidth / zoom - 2 * EDGE)
@@ -8773,7 +8772,7 @@ function lineHeight(key, s, m, p) {
     return;
   return s === null || s.isNew ? 0 : p.heights.get(key) ?? 0;
 }
-var prStatusHeight = (b, m, p) => p.isNarrow ? undefined : lineHeight(underId(b.id), m?.status ?? null, m, p);
+var prStatusHeight = (b, m, p) => lineHeight(underId(b.id), m?.status ?? null, m, p);
 var prTailHeight = (b, part, m, p) => lineHeight(prTailId(part, b.id), m?.prTail?.[part] ?? null, m, p);
 
 // src/warning-line.ts
@@ -9761,6 +9760,7 @@ function closedBlock(d, now) {
     depth: 1,
     mark: markOf(d.mark),
     title: d.title,
+    prRef: d.prRef,
     age: shortAgo(now - d.at),
     feedback: { text: d.outcome, tone: d.isFailed ? "error" : "muted", source: null },
     settled: null,
@@ -9910,8 +9910,9 @@ function settledPr(d) {
     id,
     depth: 0,
     mark: { text: mark.text, tone: mark.tone ?? "muted", isRunning: mark.isRunning },
-    title: pr.title,
-    age: prNumberText(pr.ref, pr.number),
+    prRef: pr.ref,
+    title: prTitleText(pr.ref, pr.title),
+    age: null,
     feedback: null,
     settled: { label: settledLabel(state.label, state.delivery, state.reply), tone: "muted", tint: null, at: state.at },
     isDim: true,
@@ -9968,8 +9969,8 @@ function prBlocks(screen, d, presses, selected) {
     {
       kind: "pr",
       id: prMarkId(pr.ref),
-      number: prNumberText(pr.ref, pr.number),
-      title: pr.title,
+      prRef: pr.ref,
+      title: prTitleText(pr.ref, pr.title),
       status: shown && { text: shown.head, tone: tone ? PR_TONE[tone] : "muted" },
       unlisted: shown?.unlisted ?? [],
       error: pr.error ? prRefreshFailedText(pr.error) : null,
@@ -10070,7 +10071,7 @@ function prTabBlocks(screen, ui) {
     ...prs.drawn.flatMap((d, n) => [...above(d, n), ...prBlocks(screen, d, presses, selected)]),
     ...prs.olderText ? [ruleBetween("older prs"), note("older prs", prs.olderText, "muted")] : [],
     ...prs.drawn.length === 0 ? [note("no open prs", noOpenPrsText(screen.isFetchingPrs), "muted")] : [],
-    ...closedFoldBlocks("pr", prs.closed.map((d) => closedLineView(d)), drawnIds, ui, screen.now)
+    ...closedFoldBlocks("pr", prs.closed.map((d) => ({ ...closedLineView(d), prRef: d.ref })), drawnIds, ui, screen.now)
   ];
 }
 
@@ -10702,6 +10703,26 @@ var readView = (read, now, holds, notes, machine) => withDialogRow(sessionView(r
   isFetchingPrs: read.isFetchingPrs,
   turnReadFailedAt: read.turnReadFailedAt
 }, machine === null ? null : { name: machine, projectFolder: read.projectFolder, recordsLookCopies: read.recordsLookCopies }), read.openDialog, read.envelope.agent);
+function snapshotStatus(read, view, now) {
+  const { isTurnRunning, lastReplyAt } = read.session.presence;
+  let open = 0;
+  for (const { state, pr } of view.prs.drawn) {
+    if (state.is === "open" && pr.state === "OPEN")
+      open++;
+  }
+  return emptyBlock("overview", {
+    title: `${read.envelope.agent} · ${isTurnRunning ? "Working" : "Idle"}`,
+    hint: lastReplyAt === null ? "No replies yet" : `Last reply ${ago(now - lastReplyAt)}`,
+    titleMark: null,
+    under: null
+  }, {
+    id: "snapshot-counts",
+    text: `Asks ${view.needsYou.count} · Finds ${view.findings.count} · Open PRs ${open}`,
+    buttons: [],
+    feedback: null,
+    field: null
+  });
+}
 function screenOf(followed, read, ui, o) {
   const unreachable = o.unreachable ?? null;
   const shown = messageOf(followed, read, unreachable);
@@ -10723,7 +10744,7 @@ function screenOf(followed, read, ui, o) {
     pressNote: o.pressNote ?? null
   };
   const parts = chrome(screen, ui.tab);
-  const blocks = tabBlocks(screen, ui);
+  const blocks = read.envelope.herdrOnly && ui.tab === "overview" ? [snapshotStatus(read, view, o.now)] : tabBlocks(screen, ui);
   if (read.envelope.herdrOnly) {
     for (const block of blocks) {
       if (!("buttons" in block) || !block.buttons.length)
@@ -11958,18 +11979,228 @@ function shortTitleEl(s) {
   return div15().when(s.isClipped, (e) => e.max_h(CLIPPED_HEIGHT).overflow_hidden()).child(s.text);
 }
 
-// src/paint-row-lines.ts
+// src/paint-text.ts
 import { div as div17 } from "gpui-kit";
+import { h_flex as h_flex8 } from "gpui-base";
+
+// ../core/domain/question-checks.ts
+var REPORT_VERB = String.raw`\b(?:report|tell (?:me|us)|let (?:me|us) know)\b`;
+var CONDITIONAL_VERB = String.raw`\b(?:confirm|answer|say|reply|tell \w+)\b`;
+var SAME_CLAUSE = String.raw`(?:(?!\b(?:when|once|after)\b)(?:[^.;?!]|\.(?=\S)))*`;
+var NAMED_RESULTS_ASK = new RegExp(String.raw`\bwhether\b|${REPORT_VERB}${SAME_CLAUSE}\bor\b|${CONDITIONAL_VERB}\s+if\b${SAME_CLAUSE}\bor\b`, "i");
+
+// ../core/runtime/order-prs-tool.ts
+var MAX_NAMED = Math.floor(MAX_ORDERED_PRS / 2);
+
+// ../core/domain/tool-schemas.ts
+function withLimits(properties) {
+  const fields = Object.keys(RECORD_LIMITS);
+  const limited = fields.map((name) => {
+    const field = properties[name];
+    const atMost = field.type === "array" ? "Each at most" : "At most";
+    const description = `${field.description} ${atMost} ${RECORD_LIMITS[name]} characters.`;
+    return [name, { ...field, description }];
+  });
+  return { ...properties, ...Object.fromEntries(limited) };
+}
+var RECORD_SCHEMA = {
+  type: "object",
+  properties: withLimits({
+    kind: {
+      type: "string",
+      enum: ["question", "task", "finding"],
+      description: "question: a decision only the user can make. task: a step only the user can do. finding: something outside the current task that deserves their attention."
+    },
+    ask: {
+      type: "string",
+      description: "For a question or task: what you need from the user, in at most 12 plain words, readable without your reply."
+    },
+    context: {
+      type: "string",
+      description: "For a question: why it came up, in at most 20 plain words, so the user can answer without reading back through the conversation."
+    },
+    options: {
+      type: "array",
+      items: { type: "string" },
+      description: "For a question: the answers the user can pick, at most 5 words each, in words the user would say, without links, URL parameters, file paths or names from code. Give at least one. For a task that checks something whose outcome you need, such as whether a fix works on their screen: the outcomes the user can report, in the same form. Leave it out for a task you only need done, such as a sign-in."
+    },
+    option_notes: {
+      type: "array",
+      items: { type: "string" },
+      description: "For a question: one note for each option, in the order of options, saying what picking it does, in at most 12 words each."
+    },
+    previews: {
+      type: "array",
+      items: { type: "string" },
+      description: 'For a question: one image, page or file for each option, in the order of options, that shows what picking it looks like, each as an absolute file path or an https link. Give "" for an option with none. The user opens them side by side.'
+    },
+    rec: {
+      type: "string",
+      description: "For a question: the option you recommend, copied from options. Leave it out when you recommend none."
+    },
+    why: {
+      type: "string",
+      description: 'For a question with rec: why you recommend it, as a short clause of at most 12 words, such as "it keeps the old API".'
+    },
+    steps: {
+      type: "array",
+      items: { type: "string" },
+      description: "For a task: up to 3 things the user can do in one press, each written bare as a command, a file path or an https link. For a question: up to 3 files or https links that help the user decide, such as a page comparing the options, each file as an absolute path."
+    },
+    design_choice: {
+      type: "boolean",
+      description: "For a question: true when its options are designs or approaches you could try and show side by side, such as two layouts or two ways to build a feature. The user can then ask you to compare them. Leave it out for a fact, an approval or a preference."
+    },
+    finding_kind: {
+      type: "string",
+      enum: ["issue", "opportunity"],
+      description: "For a finding. issue: something wrong or risky. opportunity: something that could be better."
+    },
+    title: { type: "string", description: "For a finding: what it is, in at most 12 plain words." },
+    detail: {
+      type: "string",
+      description: "For a finding: why it matters and what you would do, in one or two sentences."
+    },
+    path: { type: "string", description: "For a finding: the file it is about, if one." }
+  }),
+  required: ["kind"]
+};
+var CLOSE_SCHEMA = {
+  type: "object",
+  properties: {
+    id: { type: "string", description: "The id of the open item or finding, such as i35 or f32." },
+    answer: {
+      type: "string",
+      description: `The user's answer, at most 8 words, when their own message answered it. Use their words, but when they picked by position or pointing, as "the second one", give the option they picked.`
+    },
+    reason: {
+      type: "string",
+      description: 'Otherwise, why it is closed, in at most 8 words, such as "no longer applies: Inbox kept".'
+    }
+  },
+  required: ["id"]
+};
+var ORDER_SCHEMA = {
+  type: "object",
+  properties: {
+    repo: { type: "string", description: "The repository, as owner/name." },
+    numbers: {
+      type: "array",
+      items: { type: "integer" },
+      description: `The PR numbers, first to last, at most ${MAX_ORDERED_PRS}. Give an empty list to clear the order.`
+    },
+    label: {
+      type: "string",
+      description: 'What the user does with the order, in at most 4 words, such as "Merge in this order" or "Review in this order". Required to set an order.'
+    },
+    why: {
+      type: "string",
+      description: "The reason for this order, in one sentence, such as a PR that waits on another. Not a summary of each PR. Required to set an order."
+    }
+  },
+  required: ["numbers"]
+};
+var TOOL_FIELDS = {
+  record: Object.keys(RECORD_SCHEMA.properties),
+  close: Object.keys(CLOSE_SCHEMA.properties),
+  order_prs: Object.keys(ORDER_SCHEMA.properties)
+};
+
+// ../core/runtime/host-prs.ts
+var githubRef = (ref) => /^[\w.-]+\/[\w.-]+#[1-9]\d{0,9}$/.test(ref);
+
+// src/paint-parted.ts
+import { div as div16 } from "gpui-kit";
+import { h_flex as h_flex7 } from "gpui-base";
+var SEP_W = 9.5;
+function partedEl(parts, dotColor) {
+  const slot = (n) => h_flex7().flex_none().w(SEP_W).justify_center().text_color(dotColor).when(n > 0, (e) => e.child("·"));
+  const items = parts.map((part, n) => h_flex7().items_start().min_w(0).max_w_full().child(slot(n)).child(div16().min_w(0).child(part)));
+  return div16().overflow_hidden().min_w(0).child(h_flex7().flex_wrap().items_start().ml(-SEP_W).children(items));
+}
+
+// src/paint-text.ts
+var NO_BREAK_SPACE = " ";
+function prTitleEl(id, ref, title, t, inert) {
+  const github = ref.replace(/^github\.com\//i, "");
+  const link = (text, url, offset) => statusPartEl(text).id(`pr-link ${id} ${offset}`).text_color(t.ansi6).underline().when(!inert, (e) => e.cursor_pointer().on_click((_, cx) => {
+    cx.stop_propagation();
+    cx.open_url(url);
+  }));
+  const line = h_flex8().min_w(0).flex_wrap().items_baseline().gap_x(4);
+  for (const { 0: word, index } of title.matchAll(/\S+/g)) {
+    if (index === 0) {
+      line.child(githubRef(github) ? link(word, prUrlOf(github), 0) : statusPartEl(word));
+      continue;
+    }
+    let end = 0;
+    let group;
+    for (const match of word.matchAll(/\b[A-Z][A-Z0-9]*-[1-9]\d*\b/g)) {
+      group ??= h_flex8().min_w(0).max_w_full().items_baseline();
+      if (match.index > end)
+        group.child(statusPartEl(word.slice(end, match.index)));
+      group.child(link(match[0], `https://linear.app/caseguild/issue/${match[0]}`, index + match.index));
+      end = match.index + match[0].length;
+    }
+    if (group && end < word.length)
+      group.child(statusPartEl(word.slice(end)));
+    line.child(group ?? statusPartEl(word));
+  }
+  return line;
+}
+var wordEls = (text, color) => text.split(" ").filter((word) => word).map((word) => statusPartEl(`${word}${NO_BREAK_SPACE}`).text_color(color));
+function wordsOf2(spans) {
+  const words = [];
+  let pieces = [];
+  const endWord = () => {
+    const last = words.at(-1);
+    if (pieces.length > 0)
+      words.push({ pieces, isSpaced: true });
+    else if (last)
+      last.isSpaced = true;
+    pieces = [];
+  };
+  for (const span of spans)
+    (span.code ? [span.text] : span.text.split(/\s+/)).forEach((part, n) => {
+      if (n > 0)
+        endWord();
+      if (part)
+        pieces.push({ ...span, text: part });
+    });
+  if (pieces.length > 0)
+    words.push({ pieces, isSpaced: false });
+  return words;
+}
+var CODE_FILL_SHARE = 0.12;
+var pieceEl = (s, color, mono, t) => statusPartEl(s.text).text_color(s.isLinkAddress ? t.muted : color).when(s.bold, (e) => e.font_semibold()).when(s.italic, (e) => e.italic()).when(s.strike, (e) => e.line_through()).when(s.link, (e) => e.underline()).when(s.code && mono, (e) => e.font_family(mono ?? "")).when(s.code, (e) => e.bg(tint(color, CODE_FILL_SHARE)).rounded(3).px(2));
+var spanWordEls = (spans, color, mono, t) => wordsOf2(spans).map(({ pieces, isSpaced }) => {
+  const space = isSpaced ? NO_BREAK_SPACE : "";
+  const [only] = pieces;
+  const isDecorated = pieces.some((p) => p.link || p.code || p.strike);
+  if (only && pieces.length === 1 && !isDecorated)
+    return pieceEl({ ...only, text: `${only.text}${space}` }, color, mono, t);
+  return h_flex8().min_w(0).max_w_full().items_baseline().children([...pieces.map((p) => pieceEl(p, color, mono, t)), ...space ? [statusPartEl(space)] : []]);
+});
+var partedTextEl = (text, color, indent, t) => text.includes(DOT) ? div17().pl(indent).pt(INSIDE_GAP).child(partedEl(text.split(DOT).map((part) => statusPartEl(part).text_color(color)), t.muted)) : lineEl(text, color, indent);
+function feedbackEl(f, t) {
+  const cut = f.aged?.lead.length ?? f.text.length;
+  if (f.tone === "muted" || cut >= f.text.length)
+    return partedTextEl(f.text, colorOf(t, f.tone), 0, t).pt(CONTROL_GAP);
+  return h_flex8().flex_wrap().pt(CONTROL_GAP).children([...wordEls(f.text.slice(0, cut), colorOf(t, f.tone)), ...wordEls(f.text.slice(cut), faintOf(t))]);
+}
+
+// src/paint-row-lines.ts
+import { div as div19 } from "gpui-kit";
 import { v_flex as v_flex9 } from "gpui-base";
 
 // src/paint-tree.ts
-import { div as div16 } from "gpui-kit";
-import { h_flex as h_flex7 } from "gpui-base";
+import { div as div18 } from "gpui-kit";
+import { h_flex as h_flex9 } from "gpui-base";
 var trunkEl = (top, height, t, isSelected) => {
-  const el = div16().absolute().left(PATH_X - EDGE).top(top).w(1).border_l_1().border_color(lineColor(t, isSelected ? t.selected : t.background));
+  const el = div18().absolute().left(PATH_X - EDGE).top(top).w(1).border_l_1().border_color(lineColor(t, isSelected ? t.selected : t.background));
   return height === null ? el.bottom(0) : el.h(height);
 };
-var armEl = (from, to, top, color) => div16().absolute().left(from).top(top).w(to - from).h(1).border_t_1().border_color(color);
+var armEl = (from, to, top, color) => div18().absolute().left(from).top(top).w(to - from).h(1).border_t_1().border_color(color);
 var ARM_END = NEST - SMALL_GAP;
 var answerKey = (buttonId) => `answer ${buttonId}`;
 function isSideBySide(r, p) {
@@ -11982,7 +12213,7 @@ var answersEl = (answers, p, isInert, isLast, t, isSelected) => {
   const arm = armEl(PATH_X - EDGE, ARM_END, "50%", lineColor(t, isSelected ? t.selected : t.background));
   const isAlone = answers.length === 1;
   const buttons = answers.map((b) => buttonEl(b, p, isInert, isAlone).on_size_change((size, cx) => p.measure(answerKey(b.id), size, cx, true)));
-  return h_flex7().relative().min_w(0).pl(MARK_W).child(isAlone ? buttons[0] : h_flex7().flex_wrap().gap(CONTROL_GAP).children(buttons)).children(isLast ? [arm, trunkEl(0, "50%", t, isSelected)] : [arm]);
+  return h_flex9().relative().min_w(0).pl(MARK_W).child(isAlone ? buttons[0] : h_flex9().flex_wrap().gap(CONTROL_GAP).children(buttons)).children(isLast ? [arm, trunkEl(0, "50%", t, isSelected)] : [arm]);
 };
 
 // src/paint-row-lines.ts
@@ -12012,7 +12243,7 @@ function titleLineEls(r, shown, m, p, lineEl, trunkOf, withPanel) {
   const drawn = (l, n, isFadeStopped = false) => {
     const label = n === 0 && shown === r && r.settled ? m?.label : null;
     const line = lineEl(label ? { ...l, text: label.line } : l, n).id(statusLineId(r.id, n));
-    const el = label ? fadedLabel(div17().child(line), `settled label ${r.id}`, label, p) : line;
+    const el = label ? fadedLabel(div19().child(line), `settled label ${r.id}`, label, p) : line;
     return leavingEl(r, l, el, n, p, trunkOf(n), isFadeStopped);
   };
   const closing = m?.closing ?? null;
@@ -12050,7 +12281,7 @@ function addedLineEl(r, m, el, n, p, trunk) {
   const shown = fadeEl(el.id(statusLineId(r.id, n)), name, fade.opacity, fade, p);
   return withTrunk(sizeEl(boxKey, p, springBox(`fit ${boxKey}`, boxTo).child(sizeEl(lineKey, p, shown))), trunk);
 }
-var overEl = (els) => div17().relative().child(div17().absolute().top(0).left(0).w_full().child(v_flex9().children(els)));
+var overEl = (els) => div19().relative().child(div19().absolute().top(0).left(0).w_full().child(v_flex9().children(els)));
 function leavingEl(r, l, el, n, p, trunk, isFadeStopped) {
   const leftAt = l.leftAt;
   if (l.cameAt !== undefined)
@@ -12131,65 +12362,6 @@ function addedLinesEls(r, lines, els, p, isLeft) {
 
 // src/paint-body-line.ts
 import { h_flex as h_flex10 } from "gpui-base";
-
-// src/paint-text.ts
-import { div as div19 } from "gpui-kit";
-import { h_flex as h_flex9 } from "gpui-base";
-
-// src/paint-parted.ts
-import { div as div18 } from "gpui-kit";
-import { h_flex as h_flex8 } from "gpui-base";
-var SEP_W = 9.5;
-function partedEl(parts, dotColor) {
-  const slot = (n) => h_flex8().flex_none().w(SEP_W).justify_center().text_color(dotColor).when(n > 0, (e) => e.child("·"));
-  const items = parts.map((part, n) => h_flex8().items_start().min_w(0).max_w_full().child(slot(n)).child(div18().min_w(0).child(part)));
-  return div18().overflow_hidden().min_w(0).child(h_flex8().flex_wrap().items_start().ml(-SEP_W).children(items));
-}
-
-// src/paint-text.ts
-var NO_BREAK_SPACE = " ";
-var wordEls = (text, color) => text.split(" ").filter((word) => word).map((word) => statusPartEl(`${word}${NO_BREAK_SPACE}`).text_color(color));
-function wordsOf2(spans) {
-  const words = [];
-  let pieces = [];
-  const endWord = () => {
-    const last = words.at(-1);
-    if (pieces.length > 0)
-      words.push({ pieces, isSpaced: true });
-    else if (last)
-      last.isSpaced = true;
-    pieces = [];
-  };
-  for (const span of spans)
-    (span.code ? [span.text] : span.text.split(/\s+/)).forEach((part, n) => {
-      if (n > 0)
-        endWord();
-      if (part)
-        pieces.push({ ...span, text: part });
-    });
-  if (pieces.length > 0)
-    words.push({ pieces, isSpaced: false });
-  return words;
-}
-var CODE_FILL_SHARE = 0.12;
-var pieceEl = (s, color, mono, t) => statusPartEl(s.text).text_color(s.isLinkAddress ? t.muted : color).when(s.bold, (e) => e.font_semibold()).when(s.italic, (e) => e.italic()).when(s.strike, (e) => e.line_through()).when(s.link, (e) => e.underline()).when(s.code && mono, (e) => e.font_family(mono ?? "")).when(s.code, (e) => e.bg(tint(color, CODE_FILL_SHARE)).rounded(3).px(2));
-var spanWordEls = (spans, color, mono, t) => wordsOf2(spans).map(({ pieces, isSpaced }) => {
-  const space = isSpaced ? NO_BREAK_SPACE : "";
-  const [only] = pieces;
-  const isDecorated = pieces.some((p) => p.link || p.code || p.strike);
-  if (only && pieces.length === 1 && !isDecorated)
-    return pieceEl({ ...only, text: `${only.text}${space}` }, color, mono, t);
-  return h_flex9().min_w(0).max_w_full().items_baseline().children([...pieces.map((p) => pieceEl(p, color, mono, t)), ...space ? [statusPartEl(space)] : []]);
-});
-var partedTextEl = (text, color, indent, t) => text.includes(DOT) ? div19().pl(indent).pt(INSIDE_GAP).child(partedEl(text.split(DOT).map((part) => statusPartEl(part).text_color(color)), t.muted)) : lineEl(text, color, indent);
-function feedbackEl(f, t) {
-  const cut = f.aged?.lead.length ?? f.text.length;
-  if (f.tone === "muted" || cut >= f.text.length)
-    return partedTextEl(f.text, colorOf(t, f.tone), 0, t).pt(CONTROL_GAP);
-  return h_flex9().flex_wrap().pt(CONTROL_GAP).children([...wordEls(f.text.slice(0, cut), colorOf(t, f.tone)), ...wordEls(f.text.slice(cut), faintOf(t))]);
-}
-
-// src/paint-body-line.ts
 var bodyLineEl = (l, above, t, isSelected, answers = [], p = null, isInert = false) => {
   const under = isSelected ? t.selected : t.background;
   const color = lineColor(t, under);
@@ -12235,8 +12407,7 @@ function lineBoxEl(key, height, s, atRest, lineEl, p, name = key) {
 }
 function prStatusEl(b, p, lineEl) {
   const m = p.motion.get(b.id);
-  const isShown = (l) => p.isNarrow || l.status !== null || l.unlisted.length > 0;
-  return lineBoxEl(underId(b.id), prStatusHeight(b, m, p), p.isNarrow ? null : m?.status ?? null, b, (l) => isShown(l) ? lineEl(l) : null, p, underId(m?.springId ?? b.id));
+  return lineBoxEl(underId(b.id), prStatusHeight(b, m, p), m?.status ?? null, b.status !== null || b.unlisted.length > 0 ? b : null, lineEl, p, underId(m?.springId ?? b.id));
 }
 function prTailEls(b, p, els) {
   const m = p.motion.get(b.id);
@@ -12300,7 +12471,7 @@ function rowEl(r, p) {
   const isTrunkFadingWithForm = swap !== null && !isPanelFadingOut && (swap.from !== null || swap.isWaiting || m?.isPanelWithLines === true);
   const mark = markEl(shown.mark, t, markTintOf(shown, p)).id(`mark ${r.id}`);
   const trunk = trunkEl(LINE_HEIGHT, null, t, r.isSelected).id(`trunk ${r.id}`);
-  const line = h_flex12().id(`title ${r.id}`).items_start().when(isPressable && isOpen, (e) => e.on_click((e, cx) => p.collapse(r.id, true, cx, e.modifiers.alt))).when(hasTree, (e) => e.relative().child(isTrunkFadingWithForm ? swapFadeEl(trunkSwapOf(swap, r, p), trunk) : panelFadeEl(r, m, p, trunk))).child(swap?.isMarkFaded ? swapFadeEl(swap, mark) : mark).child(titleTextEl(r, p, titleColorOf(r, p))).when(shown.age !== null, (e) => {
+  const line = h_flex12().id(`title ${r.id}`).items_start().when(isPressable && isOpen, (e) => e.on_click((e, cx) => p.collapse(r.id, true, cx, e.modifiers.alt))).when(hasTree, (e) => e.relative().child(isTrunkFadingWithForm ? swapFadeEl(trunkSwapOf(swap, r, p), trunk) : panelFadeEl(r, m, p, trunk))).child(swap?.isMarkFaded ? swapFadeEl(swap, mark) : mark).child(shown.prRef ? prTitleEl(r.id, shown.prRef, shown.title, t, isInert).flex_1().text_color(titleColorOf(r, p)) : titleTextEl(r, p, titleColorOf(r, p))).when(shown.age !== null, (e) => {
     const age = div22().id(`age ${r.id}`).flex_none().ml(INSET).text_color(faintOf(t, r.isSelected ? t.selected : t.background)).child(shown.age ?? "");
     return e.child(swap?.isAgeSwapped ? swapFadeEl(swap, age) : age);
   });
@@ -12408,9 +12579,8 @@ function underEls(r, from, m, p, above) {
 // src/paint-blocks.ts
 function prEl(b, p, isInert) {
   const { t } = p;
-  const title = h_flex13().items_start().child(div23().flex_1().min_w(0).font_semibold().whitespace_normal().child(b.title)).when(!p.isNarrow, (e) => e.child(div23().flex_none().ml(INSET).text_color(t.muted).child(b.number)));
+  const title = prTitleEl(b.id, b.prRef, b.title, t, isInert).font_semibold();
   const statusParts = (l) => [
-    ...p.isNarrow ? [div23().flex_none().text_color(t.muted).child(b.number)] : [],
     ...l.status ? [statusPartEl(l.status.text).text_color(colorOf(t, l.status.tone))] : [],
     ...l.unlisted.map((u) => statusPartEl(u).text_color(t.muted))
   ];
@@ -14002,8 +14172,8 @@ function drawScopedScreen(o) {
     return {
       kind: "pr",
       id: blockId,
-      number: prNumberText(row.pr.ref, row.pr.number),
-      title: row.pr.title,
+      prRef: row.pr.ref,
+      title: prTitleText(row.pr.ref, row.pr.title),
       status: { text: row.pr.status, tone: row.pr.tone },
       unlisted,
       error: null,
@@ -14518,7 +14688,7 @@ class HerdrProvider {
       const sessionKey = sessionKeyOf2("herdr", machine ?? "local", sessionId);
       const tabId = t.labels?.["herdr.tab"];
       const sharedTab = Boolean(tabId && (tabSessionCounts.get(tabId) ?? 0) > 1);
-      const name = herdrSessionTitle({
+      const agentName = herdrSessionTitle({
         explicitTitle: t.labels?.["inbox.title"],
         tabName: t.tabName,
         where: t.labels?.["where"],
@@ -14528,6 +14698,8 @@ class HerdrProvider {
         sharedTab,
         fallback: sessionId
       });
+      const space = t.spaceName?.trim();
+      const name = space && !agentName.startsWith(`${space} - `) ? `${space} - ${agentName}` : agentName;
       const role = normalizeSessionRole(t.labels?.["inbox.role"] ?? t.labels?.["fleet.role"]);
       const directParentKey = resolveRef(t.labels?.["inbox.parent"] ?? t.labels?.["fleet.parent"], machine);
       const nativeParentKey = resolveRef(t.parent, machine);
@@ -16091,21 +16263,27 @@ class Inbox extends View {
     const placement = placementOf(props());
     const paneList = panes();
     const tabById = new Map;
+    const spaceById = new Map;
     for (const space of spaces()) {
+      spaceById.set(space.id, space.name);
       for (const tab of space.tabs) {
-        tabById.set(tab.id, tab);
+        tabById.set(tab.id, { name: tab.named ? tab.name : null, space: space.name });
       }
     }
     const terminalRecords = terminals().map(({ address, parent, title, name, labels, program, foreground }) => {
-      const tabId = labels?.["herdr.tab"];
+      const machine = machineOf(address);
+      const rawTab = labels?.["herdr.tab"];
+      const tabId = rawTab ? addressOn(machine, rawTab) : paneList.find((p) => p.terminal === address)?.tab;
       const tab = tabId ? tabById.get(tabId) : undefined;
+      const spaceId = labels?.["herdr.space"];
       return {
         address,
         parent: typeof parent === "string" ? parent : null,
-        tabName: tab ? tab.named ? tab.name ?? null : null : undefined,
+        tabName: tab?.name,
+        spaceName: tab?.space ?? (spaceId ? spaceById.get(addressOn(machine, spaceId)) : undefined),
         title: typeof title === "string" ? title : null,
         name: typeof name === "string" ? name : null,
-        labels,
+        labels: tabId && tabId !== rawTab ? { ...labels, "herdr.tab": tabId } : labels,
         program,
         foreground
       };
