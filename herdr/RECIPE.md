@@ -6,7 +6,7 @@ The inbox of your coding agent, drawn in a Herdr pane beside its terminal. It li
 
 ## Before you add it
 
-The pane needs a separate Inbox host in Claude Code, Codex or omp to publish the session. This fork does not include those plugins. Without a publisher, the pane says there is no inbox in the terminal.
+Use one of the included hosts in a local Claude Code CLI or omp session. Without a publisher, the pane says there is no inbox in the terminal.
 
 The mod reads and writes session files through Herdr:
 
@@ -14,23 +14,17 @@ The mod reads and writes session files through Herdr:
 - It writes press files, collapse files and look reports under `<app home>/inbox/presses/<session id>/`, and sets a label on the terminal that wakes the agent's host to read them.
 - It runs `hc` to set that label, and the macOS `open` command on this computer for an Open button. Copy writes to this computer's clipboard.
 - For an agent on another Herdr machine, it reads and writes those files on that machine through Herdr, and runs `cksum` there every 2 seconds while its pane is on screen, to read the session only when it changed. An Open of a path there says it is on that machine.
-- It uses `ps` locally to detect a shared Codex daemon. The host handles model requests and pull request refreshes.
+- It uses `ps` locally to detect a shared Codex daemon. The included hosts only read GitHub PRs with `gh` and do not call models.
 
 Copy `mods/inbox/` and the repository's `LICENSE` as described in the [install instructions](../README.md#install). This build is user-managed. The reviewed host installer leaves it alone.
 
-The mod has no place in any layout. Type `/inbox` in Claude Code or omp to open it beside the terminal. Anywhere else, split a pane for it:
-
-```
-herdr-app do pane.split '{"direction":"right","pane":"<pane id>","mod":"inbox","props":{"beside":"<terminal id>"}}'
-```
-
-Take the pane and terminal ids from the terminal's row in `herdr-app ls`. The `beside` prop keeps the panel in that terminal's tab. The Codex CLI has no `/inbox`, so use this command there.
+Type `/inbox` in Claude Code or omp to open the pane beside the terminal. It is not placed in the layout automatically.
 
 ## What you see
 
 One panel with a row of tabs at the top and a scrolling list below it.
 
-- Status shows the goal, its milestones and what is open, running and finished.
+- Status does not generate progress summaries in this fork.
 - Asks shows each question and task the agent is waiting on, with a button for every answer.
 - Finds shows what the agent noticed and left for you, such as a bug or a follow-up.
 - PRs shows your pull requests with their checks and review threads, and a Refresh button.
@@ -40,7 +34,7 @@ Asks, Finds and PRs show a count.
 
 ## How it behaves
 
-- The panel shows the inbox of the terminal you last focused in its tab, and keeps it while the panel itself has focus. A shell terminal reads "No inbox in this terminal", and an ended session reads as ended. A Codex CLI on the daemon every Codex CLI shares reads "No inbox in this terminal" too, and says to start Codex with `codex --no-daemon`, the only way it reports to its own terminal for now.
+- The panel follows the last focused terminal in its tab. A shell without a host reads "No inbox in this terminal".
 - A button press writes a file for the host. The host applies it and the row shows its result. A button you press disappears until the agent has your answer, and a press nobody takes within 15 seconds reads as not applied.
 - ← and → switch tabs, `j` and `k` move between rows, `z` folds a row, `u` undoes the last close, and Escape gives the keys back to the terminal.
 - The mod reads the session again when its folder changes and every 10 seconds, or for an agent on another machine when its file changed, and redraws ages each minute.

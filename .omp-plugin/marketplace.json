@@ -5,7 +5,7 @@
     {
       "name": "inbox",
       "source": "./omp",
-      "description": "The inbox for omp: a band above the prompt and an /inbox panel for the questions, tasks and findings the agent leaves for you"
+      "description": "Publish explicit omp records and read-only GitHub PRs to the Herdr Inbox pane."
     }
   ]
 }

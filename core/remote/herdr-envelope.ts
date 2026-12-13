@@ -11,6 +11,7 @@ import { HERDR_FORMAT } from './herdr'
  * `projectFolder` is the folder the host opens a relative path against, so the look can open one itself.
  */
 export type EnvelopeSource = {
+  herdrOnly?: boolean
   receipts?: ReturnType<typeof remoteReceipts>
   viewers?: ReturnType<typeof remoteViewerReceipts>
   remoteProtocol?: 2

@@ -336,7 +336,6 @@ function took(ms) {
 
 // ../core/domain/gh.ts
 var GH_TIMEOUT_MS = 20000;
-var DEFAULT_GLAB_HOSTS = { hosts: new Set(["gitlab.com"]), ssh: new Map };
 
 // ../core/domain/pr-refs.ts
 var PR_URL = /https:\/\/github\.com\/([\w.-]+\/[\w.-]+)\/pull\/(\d+)/g;
@@ -425,40 +424,11 @@ function parseRef(ref) {
   return { repo, owner: parts.slice(0, -1).join("/"), name: parts.at(-1) ?? "", number, forge: forgeOfRef(ref) };
 }
 
-// ../core/domain/mr-query.ts
-var DISCUSSION_FIELDS = `fragment DiscussionFields on Discussion {
-  id resolvable resolved
-  notes(first: 1) { count nodes { author { username } body url createdAt system position { filePath newLine oldLine diffRefs { headSha } } } }
-  last: notes(last: 1) { nodes { author { username } body url createdAt } }
-}`;
-var JOB_FIELDS = "name status allowFailure startedAt finishedAt webPath";
-var PAGE_SIZE = 100;
-var MR_FIELDS = `fragment MrFields on MergeRequest {
-  iid title webUrl draft state targetBranch conflicts detailedMergeStatus diffHeadSha mergeable
-  approvedBy { nodes { username } }
-  reviewers { nodes { mergeRequestInteraction { reviewState } } }
-  author { username }
-  commits(first: 1) { nodes { committedDate } }
-  headPipeline { id jobs(first: ${PAGE_SIZE}, retried: false) { pageInfo { hasNextPage endCursor } nodes { ${JOB_FIELDS} } } }
-  discussions(first: ${PAGE_SIZE}) { pageInfo { hasNextPage endCursor } nodes { ...DiscussionFields } }
-}
-${DISCUSSION_FIELDS}`;
-var STATUSES_ON_PERSON = new Set([
-  "DISCUSSIONS_NOT_RESOLVED",
-  "NEED_REBASE",
-  "JIRA_ASSOCIATION",
-  "SECURITY_POLICIES_VIOLATIONS",
-  "TITLE_NOT_MATCHING",
-  "COMMITS_STATUS",
-  "CI_MUST_PASS"
-]);
-
 // ../core/domain/pr-fetch.ts
 var MAX_PRS = 12;
 var PR_SHARED_MS = 120000;
 var PRS_REFRESH_MS = 120000;
 var PR_POLL_MS = 15000;
-var CLOSED_PR_REFRESH_MS = 60 * 60000;
 var LIMIT_RETRY_MS = 5 * 60000;
 function tabPrs(links) {
   const order = links.prOrder;
@@ -9635,6 +9605,24 @@ function unshownPressFeedback(kind, effects, at) {
   return sendingFeedback(at);
 }
 
+// ../core/remote/herdr-policy.ts
+var readOnly = {
+  "pr-open": true,
+  "thread-open": true,
+  log: true,
+  "pr-dismiss": true,
+  "pr-undo": true,
+  "pr-refresh": true,
+  "pr-clear-finished": true
+};
+function unavailableAction(p) {
+  if (isPrPress(p))
+    return Object.hasOwn(readOnly, p.action) ? null : "GitHub is read-only in this Inbox.";
+  if (p.action === "compare" || p.action === "issue" || p.action === "resume" || p.action === "previews")
+    return "This action is not available in the Herdr host.";
+  return null;
+}
+
 // ../core/view/closed-line.ts
 function closedLinePlan(d, canShowSession = false) {
   const sessionKey = sessionKeyOf(refusalOf(d.delivery), canShowSession);
@@ -10735,6 +10723,14 @@ function screenOf(followed, read, ui, o) {
     pressNote: o.pressNote ?? null
   };
   const parts = chrome(screen, ui.tab);
+  const blocks = tabBlocks(screen, ui);
+  if (read.envelope.herdrOnly) {
+    for (const block of blocks) {
+      if (!("buttons" in block) || !block.buttons.length)
+        continue;
+      block.buttons = block.buttons.filter((b) => b.does.is !== "press" || !unavailableAction(b.does.press));
+    }
+  }
   return {
     is: "inbox",
     view,
@@ -10743,7 +10739,7 @@ function screenOf(followed, read, ui, o) {
     banners: unreachable === null ? parts.banners : [unreachableBanner(unreachable), ...parts.banners],
     trimmedNote: read.isTrimmed ? TRIMMED_NOTE : null,
     helpVersion: read.envelope.version ? helpVersionText(read.envelope.version, read.envelope.isNextBuild === true) : null,
-    blocks: drawOuts(tabBlocks(screen, ui), o.queue.outs, o.queue.lines),
+    blocks: drawOuts(blocks, o.queue.outs, o.queue.lines),
     waits: rowWaits(screen, ui.tab)
   };
 }

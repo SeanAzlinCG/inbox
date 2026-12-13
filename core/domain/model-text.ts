@@ -67,7 +67,7 @@ export type Host = {
 export const CLAUDE_CODE: Host = {
   agent: 'Claude',
   surface: 'the /inbox pane',
-  band: 'a band above their prompt',
+  band: null,
   findingsIn: 'the Finds tab of the /inbox pane',
   prsIn: 'the PRs tab of the /inbox pane',
   recordTool: 'mcp__inbox__record',
@@ -75,6 +75,7 @@ export const CLAUDE_CODE: Host = {
   splitsPlanIntoSubjects: false,
   keepsFollowUpsOutsideDoneMilestones: false,
   heldActRule: null,
-  intro:
-    "The inbox plugin shows the user what waits on them: your open questions and the tasks only they can do, in the /inbox pane, and your findings, in the pane's Finds tab. A band above their prompt shows only counts: one for your questions and their tasks together, one for your findings, and one for their PRs that wait on them.",
+  intro: 'The Herdr Inbox pane shows questions, tasks, findings and GitHub PRs.',
 }
+
+export const OMP: Host = { ...CLAUDE_CODE, agent: 'omp', recordTool: 'record', closeTool: 'close' }

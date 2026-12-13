@@ -1,6 +1,5 @@
 import type { SessionStatus } from '../../types'
 import type { StatusSync } from '../view/sync-state'
-import type { StatusExchange } from '../runtime/status-records'
 import { duration } from './text'
 
 /** How many Status calls after replies with agent activity may change nothing on the page before it says it is stale. */
@@ -16,14 +15,6 @@ function pageWords(o: SessionStatus | null): string {
   const milestones = o.milestones.map(m => [m.id, m.status, m.text])
 
   return JSON.stringify([o.head, subjects, o.goal?.text, o.goal?.metAt, milestones, o.suggestedGoal])
-}
-
-/**
- * Whether the call read a reply after which the agent had done something. A call during a turn reads work that has not
- * finished, so a page that holds still then is not behind. A catch-up reads a whole conversation, not one exchange.
- */
-export function isActiveReply(read: StatusExchange): boolean {
-  return read.kind === 'reply' && read.exchange.activity.length > 0
 }
 
 /**

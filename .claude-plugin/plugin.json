@@ -7,7 +7,7 @@
   "homepage": "https://github.com/SeanAzlinCG/inbox",
   "documentationUrl": "https://github.com/SeanAzlinCG/inbox#readme",
   "supportUrl": "https://github.com/SeanAzlinCG/inbox/issues",
-  "privacyPolicyUrl": "https://github.com/SeanAzlinCG/inbox#what-it-runs-sends-and-changes",
+  "privacyPolicyUrl": "https://github.com/SeanAzlinCG/inbox#privacy",
   "license": "MIT",
   "engines": { "claude-code": ">=2.1.333" },
   "types": "./types/index.d.ts"

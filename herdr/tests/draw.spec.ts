@@ -34,6 +34,22 @@ const plannedLabels = (row: RowView, isAllShown: boolean) => {
 
 const rowsOf = (blocks: Block[]) => blocks.filter((b): b is RowBlock => b.kind === 'row')
 
+test('the Herdr-only host keeps PR links without offering changes or CI retries', () => {
+  const followed: Followed = { is: 'session', terminal: 't1', sessionId: 's1', machine: null, appHome: null }
+  const actions = (herdrOnly: boolean) => {
+    const read = readSession(demoEnvelopeText({ herdrOnly }))
+    const screen = screenOf(followed, read, uiOn('prs'), lookPresses(read))
+    if (screen.is !== 'inbox') throw new Error('Expected a PR list')
+    return screen.blocks.flatMap(block => 'buttons' in block
+      ? block.buttons.flatMap(b => b.does.is === 'press' ? [b.does.press.action] : []) : [])
+  }
+  const writes = ['pr-merge', 'thread-address', 'check-fix', 'check-rerun', 'pr-address-all', 'pr-conflicts']
+  expect(actions(false).some(action => writes.includes(action))).toBe(true)
+  const limited = actions(true)
+  expect(limited.some(action => writes.includes(action))).toBe(false)
+  expect(limited).toContain('pr-open')
+})
+
 test('a selected row draws its buttons in the shared key plan order', () => {
   const screen = demoScreen()
   const { view } = screen

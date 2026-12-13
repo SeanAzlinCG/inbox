@@ -12,7 +12,8 @@ import type { PrPress } from '../view/pr-press'
 import { withDeliveryId, withUnconfirmed } from '../view/press-reducer'
 import type { Effect } from '../view/press-reducer'
 import { runLocalEffects, runSends, withRan } from './press-effects'
-import { opensTrackedPr, rerunRun } from './host-prs'
+import { opensTrackedPr } from './host-prs'
+import { unavailableAction } from '../remote/herdr-policy'
 import { refreshProblem } from '../view/pr-refresh'
 import type { EffectHost } from './press-effects'
 import { isHeldSend, withLasts } from '../view/pressed'
@@ -65,8 +66,6 @@ export type PressHost<S extends Session> = Pick<
   | 'refreshPrsIfDue'
   | 'checkDelegatesIfDue'
   | 'fetchPrsInBackground'
-  | 'gh'
-  | 'glab'
   | 'newId'
   | 'isDeliveryHeldUntilRun'
   | 'answerMessage'
@@ -116,6 +115,8 @@ export async function startPress<S extends Session>(
   pressedAt?: number,
   ran?: readonly RanPart[],
 ): Promise<StartedPress> {
+  const reason = unavailableAction(p)
+  if (reason) return refusedPress(reason)
   const early = isStale || when.length === 0 ? null : refusal(await host.read(), when, await host.now())
   if (early) return refusedPress(early)
   const rowId = pressRowId(p)
@@ -141,14 +142,10 @@ export async function startPress<S extends Session>(
       if (e.kind === 'refresh-prs') {
         await host.refreshPrs()
         const after = await host.read()
-        const isGhMissing = after.prViews.isGhMissing === true || (await host.gh.find()) === null
+        const isGhMissing = after.prViews.isGhMissing === true
         return refreshProblem({ ...after.prViews, isGhMissing }, after.ledger)
       }
-      if (e.kind === 'rerun') {
-        const why = await rerunRun(host, e)
-        await host.refreshPrs()
-        return why
-      }
+      if (e.kind === 'rerun') return 'GitHub is read-only in this Inbox.'
       const why = await host.perform(await host.read(), e)
       if (e.kind === 'copy' && why !== null) copy = { text: e.text, name: e.name }
 

@@ -9,6 +9,7 @@ import { SETTLED_MS } from '../../core/view/timing'
 import type { Holds } from '../../core/view/timing'
 import type { RowNote } from '../../types'
 import type { Block } from './blocks'
+import { unavailableAction } from '../../core/remote/herdr-policy'
 import { chrome, rowWaits, tabBlocks, tabCells } from './draw'
 import type { RowWait } from '../../core/view/action-plan'
 import type { LookUi, TabCell } from './draw'
@@ -167,6 +168,13 @@ export function screenOf(
   }
 
   const parts = chrome(screen, ui.tab)
+  const blocks = tabBlocks(screen, ui)
+  if (read.envelope.herdrOnly) {
+    for (const block of blocks) {
+      if (!('buttons' in block) || !block.buttons.length) continue
+      block.buttons = block.buttons.filter(b => b.does.is !== 'press' || !unavailableAction(b.does.press))
+    }
+  }
 
   return {
     is: 'inbox',
@@ -178,7 +186,7 @@ export function screenOf(
     helpVersion: read.envelope.version
       ? helpVersionText(read.envelope.version, read.envelope.isNextBuild === true)
       : null,
-    blocks: drawOuts(tabBlocks(screen, ui), o.queue.outs, o.queue.lines),
+    blocks: drawOuts(blocks, o.queue.outs, o.queue.lines),
     waits: rowWaits(screen, ui.tab),
   }
 }
