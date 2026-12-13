@@ -2,6 +2,8 @@ import { expect, test } from 'bun:test'
 import { createHost, type Ports } from '../session'
 import { herdrTarget, pressFolder, publishedSessionPath } from '../../core/remote/herdr'
 import { readSession } from '../../core/remote/herdr-read'
+import { sessionSummaryOf } from '../../core/remote/summary'
+import { sessionView } from '../../core/view/session-view'
 import { pressFileText } from '../../core/remote/herdr-press-write'
 import { NO_HOLDS, SETTLED_MS } from '../../core/view/timing'
 
@@ -70,6 +72,44 @@ test('Herdr press reaches only its owner after Undo expires; replay and stale fi
   expect(screen().session.ledger.closed).toEqual([])
   await other.stop()
 })
+
+for (const client of ['claude', 'omp'] as const) {
+  test(`${client}: review risks reach Finds once and stay there until resolved`, async () => {
+    const { ports, screen } = fixture()
+    const host = createHost({ ...ports, host: client })
+    const summary = async () => {
+      const { session, envelope } = screen()
+      const now = await ports.now()
+      return sessionSummaryOf({
+        sessionKey: 'herdr:devbox:session1', sessionId: ports.id, provider: 'herdr',
+        client, host: 'devbox', name: 'Widgets - coordinator', project: null,
+        agent: envelope.agent, writtenAt: now, session, view: sessionView(session, now, SETTLED_MS),
+      })
+    }
+    await host.start()
+    await host.turn(true)
+    const important = {
+      kind: 'finding', finding_kind: 'issue', title: 'Important: imports overwrite existing labels',
+      detail: 'The import does not check for local edits. Compare versions before writing.', path: 'import.ts',
+    }
+    const minor = {
+      kind: 'finding', finding_kind: 'issue', title: 'Minor: an empty export looks successful',
+      detail: 'The export can omit all rows without warning. Show a count.',
+    }
+    await host.tool('record', important)
+    await host.tool('record', minor)
+    await host.turn(false)
+    await host.turn(true)
+    await host.tool('record', important)
+    const open = await summary()
+    expect(open.findings.map(f => f.title).sort()).toEqual([important.title, minor.title])
+    expect(open.asks).toEqual([])
+    const id = open.findings.find(f => f.title === important.title)!.id
+    await host.tool('close', { id, reason: 'Verified version check' })
+    expect((await summary()).findings.map(f => f.title)).toEqual([minor.title])
+    await host.stop()
+  })
+}
 
 test('Only GitHub PR references reach gh, never a retry, merge, model or GitLab request', async () => {
   const {host,screen,calls,sent,press} = fixture()

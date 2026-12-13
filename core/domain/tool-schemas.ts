@@ -25,7 +25,7 @@ export const RECORD_SCHEMA = {
       type: 'string',
       enum: ['question', 'task', 'finding'],
       description:
-        'question: a decision only the user can make. task: a step only the user can do. finding: something outside the current task that deserves their attention.',
+        'question: a decision only the user can make. task: a step only the user can do. finding: an unresolved review risk you flag for the user, or an issue or opportunity outside the task.',
     },
     ask: {
       type: 'string',

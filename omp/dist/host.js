@@ -4939,7 +4939,7 @@ var RECORD_SCHEMA = {
     kind: {
       type: "string",
       enum: ["question", "task", "finding"],
-      description: "question: a decision only the user can make. task: a step only the user can do. finding: something outside the current task that deserves their attention."
+      description: "question: a decision only the user can make. task: a step only the user can do. finding: an unresolved review risk you flag for the user, or an issue or opportunity outside the task."
     },
     ask: {
       type: "string",
@@ -5045,7 +5045,7 @@ function recordDescription(host) {
   return `Record something the user must see in ${host.surface}, and still say it in your reply. Use it in the turn you raise it, once for each thing.
 - question: a decision, approval or piece of information only the user has, which you need before you go on. Give options, and rec with why when you recommend one. This includes an act you hold until they say so, such as "say when you want those committed".
 - task: a step only the user can do, such as signing in or running a command with their password. Put the commands, files and links in steps. When it is a check whose outcome you need, such as whether a fix works on their screen, give the outcomes they can report as options, with no rec. A task you only need done, such as a sign-in, gets none: the user marks it done. A step your own tools can take is not a task: take it, or ask for their OK as a question when it changes something other people see.
-- finding: something outside the current task that deserves their attention. It waits in ${host.findingsIn} until it is closed, and the user can ask you to address it or discuss it. Record what a careful senior engineer would flag to a teammate, once you have checked it. Leave out style nits, a PR's checks, conflicts, review threads or readiness, which ${host.prsIn} shows, anything the user already decided, todos or ideas the user mentioned, problems in your own change, progress, and anything only the user can do or decide: handle those in your reply, or record them as a question or task.
+- finding: a checked issue or opportunity outside the task, or an unresolved review risk you call out to the user, even within the task. When coordinating a review, record each such risk yourself in ${host.findingsIn} before reporting it in chat. Include the severity in the title when known. Assigning a fix does not resolve it. Leave out routine fixes, resolved issues, style nits, progress, and PR status or thread notifications shown in ${host.prsIn}. If the user must decide or act, record a question or task instead, not both.
 Do not record rhetorical questions, offers to continue when continuing is the default, FYIs, or invitations to look at finished work.`;
 }
 var CLOSE_DESCRIPTION = `Close an open item or finding by its id, such as i35 or f12, as listed in the latest "inbox:" text beside the user's prompt. Pass the user's answer when their message answered it, and a reason otherwise.`;

@@ -40,6 +40,8 @@ The pane follows the last focused terminal in its tab. Use the arrow keys to swi
 
 If the pane says “No inbox in this terminal”, check that the host is loaded and `HC_TERMINAL_ID` is set. Set `HERDR_APP_HOME` to an absolute path for a custom profile. The default is `~/.config/herdr-app`. Noninteractive sessions, subagents, Codex, desktop clients and SSH sessions are not supported by these hosts.
 
+**Finds** shows risks the agent records during review, including unresolved issues in the current work that it flags for you. An assigned fix stays open until verified. Questions and tasks go in Asks instead. Chat text and review files alone do not create entries or backfill earlier reviews.
+
 ## Privacy
 
 The hosts store per-session records under `<app home>/inbox/state/`. Published snapshots and pending actions live in `inbox/sessions/` and `inbox/presses/`. Keep these folders private. Replies and handoffs go to the current agent as user messages and are subject to its normal provider and permission settings. No shared answer archive, telemetry or additional model requests.
