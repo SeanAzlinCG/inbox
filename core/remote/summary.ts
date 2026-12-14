@@ -10,6 +10,7 @@ import type {
   SummaryFinding,
   SummaryPr,
 } from '../domain/session-tree'
+import { clipLabel, graphemesOf } from '../domain/text'
 import { isResumable, isResumeRequested, stopText } from '../view/banners'
 import { withDialogRow, type OpenDialog } from '../view/dialog-row'
 import { threadSentIn } from '../view/pr-rows'
@@ -43,9 +44,23 @@ type SummaryInput = {
   pressOutcomes?: Readonly<Record<string, LocalPressOutcome>>
 }
 
-function cutSummaryText(text: string, max = 140): string {
-  const clean = text.replace(/\s+/g, ' ').trim()
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1)}…`
+function summaryText(text: string): string {
+  return text.replace(/\s+/g, ' ').trim()
+}
+
+function cutSummaryText(text: string, max: number): string {
+  return clipLabel(summaryText(text), max)
+}
+
+function findingPreview(text: string): string {
+  const max = 420
+  if (text.length <= max) return text
+  if (!/[^\x00-\x7f]/.test(text)) return clipLabel(text, max)
+
+  const chars = graphemesOf(text)
+  if (chars.length <= max) return text
+  chars.length = max - 1
+  return `${chars.join('')}…`
 }
 
 function holdsUpSubjectsOf(s: Session, itemId: string): string[] {
@@ -91,8 +106,8 @@ function toSummaryFinding(row: RowView, view: SessionView): SummaryFinding | nul
   return {
     id: row.id,
     kind: row.finding.kind,
-    title: cutSummaryText(row.title, 140),
-    detail: row.detail ? cutSummaryText(row.detail, 140) : null,
+    title: findingPreview(summaryText(row.title)),
+    detail: row.detail ? findingPreview(summaryText(row.detail)) : null,
     path: row.finding.path,
     at: row.at ?? row.finding.at,
     rowVersion: view.drawnVersions.rows[row.id] ?? null,

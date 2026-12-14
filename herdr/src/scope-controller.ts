@@ -284,6 +284,16 @@ export class ScopeController {
     cx.notify()
   }
 
+  /** Layout panes resolve their coordinator again when its host publishes a new session. */
+  bindFleet(terminal: string | null): void {
+    const rootKey = this.provider.sessionKeyForTerminal(terminal) ?? ''
+    if (this.scope.kind === 'fleet' && this.scope.locked && this.scope.rootKey === rootKey) return
+    this.scope = { kind: 'fleet', rootKey, locked: true }
+    this.selectedKey = null
+    this.scopeMenuOpen = false
+    this.clearTyping()
+  }
+
   setScope(next: PaneScope, cx: ScopeContext): void {
     this.scope = next
     this.scopeMenuOpen = false

@@ -41,8 +41,12 @@ function codexOf(t: Where['terminals'][number] | undefined): ForegroundProcess |
   return isLocalCodex ? (t.foreground ?? null) : null
 }
 
-function shownOf(where: Where, address: string, isOnSharedDaemon: IsOnSharedDaemon): Followed {
-  const t = where.terminals.find(x => x.address === address)
+export function shownOf(
+  terminals: Where['terminals'],
+  address: string,
+  isOnSharedDaemon: IsOnSharedDaemon = NOT_ASKED,
+): Followed {
+  const t = terminals.find(x => x.address === address)
   const sessionId = t?.labels?.[SESSION_LABEL]
   const isSafeSessionId = sessionId !== undefined && isSessionFile(`${sessionId}.json`)
   if (!isSafeSessionId) {
@@ -153,5 +157,5 @@ export function follow(
   const address =
     [focused, last].find(a => a !== null && inTab.includes(a)) ?? inTab.find(isLabeled) ?? inTab[0] ?? null
 
-  return address === null ? { is: 'no-terminal' } : shownOf(where, address, isOnSharedDaemon)
+  return address === null ? { is: 'no-terminal' } : shownOf(where.terminals, address, isOnSharedDaemon)
 }

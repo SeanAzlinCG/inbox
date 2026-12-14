@@ -149,6 +149,14 @@ function emptyScopedSessionView(view: ScopedView, now: number): SessionView {
 }
 
 export function emptyTabBlock(view: ScopedView, tab: ShownTab, now: number): Block | null {
+  if (view.scope.kind === 'fleet' && !view.scope.rootKey) {
+    return emptyBlock(tab, {
+      title: 'Waiting for the coordinator’s Inbox',
+      hint: 'Load the Inbox plugin in the coordinator session.',
+      under: null,
+      titleMark: null,
+    })
+  }
   const look: Parameters<typeof emptyTab>[1] =
     tab === 'overview'
       ? { tab: 'overview', isGoalFieldOpen: false }

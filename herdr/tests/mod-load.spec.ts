@@ -23,6 +23,53 @@ test('the built mod loads with only Herdr’s globals and draws the session it f
   expect(allOf(panel.paint()).some(n => n.id === 'inbox-list')).toBe(true)
 })
 
+test('a run pane stays on its remote coordinator and children, even when another run has focus', async () => {
+  let session: string | undefined = 'coord'
+  let fleetPane = 'p-coord'
+  const herdr = {
+    ...appModules.herdr,
+    props: () => ({ fleetPane }),
+    focused: () => ({ tab: 'other', terminal: 't1' }),
+    spaces: () => [
+      { id: 'box/sp', name: 'Run', tabs: [{ id: 'box/tab' }, { id: 'box/agent' }] },
+      { id: 'local', name: 'Other', tabs: [{ id: 'other' }] },
+    ],
+    panes: () => [
+      { pane: 'box/p-inbox', tab: 'box/tab', mod: 'inbox', terminal: null },
+      { pane: 'box/p-coord', tab: 'box/tab', terminal: 'box/t1' },
+      { pane: 'p-other', tab: 'other', terminal: 't1' },
+    ],
+    terminals: () => [
+      { address: 't1', labels: { 'inbox.session': 'other', 'herdr.tab': 'other' } },
+      { address: 'box/t1', labels: { 'inbox.session': session, 'herdr.tab': 'tab' } },
+      { address: 'box/t2', labels: { 'inbox.session': 'child', 'herdr.tab': 'agent', 'fleet.parent': 't1' } },
+      { address: 'box/t3', labels: { 'inbox.session': 'unrelated', 'herdr.tab': 'agent' } },
+    ],
+    checking: () => true,
+  }
+  const Inbox = await loadBuiltMod(BUILT_MOD, herdrContext(standInWindow), { ...appModules, herdr })
+  const p = await openPanel(Inbox as Parameters<typeof openPanel>[0])
+  const nodes = () => allOf(p.paint())
+  const fleet = () => p.panel.scopes.viewFor(null, NOW).scoped.status.nodes
+  expect(nodes().some(n => n.id === 'scope-trigger' || n.id === 'scope-elsewhere')).toBe(false)
+  p.press('s')
+  expect(nodes().some(n => n.id === 'scope-menu')).toBe(false)
+  expect(fleet().map(root => root.sessionKey)).toEqual(['herdr:box:coord'])
+  expect(fleet()[0]!.children.map(child => child.sessionKey)).toEqual(['herdr:box:child'])
+  session = undefined
+  expect(nodes().some(n => n.text === 'Waiting for the coordinator’s Inbox')).toBe(true)
+  expect(fleet()).toEqual([])
+  session = 'resumed'
+  p.paint()
+  expect(fleet().map(root => root.sessionKey)).toEqual(['herdr:box:resumed'])
+  fleetPane = 'p-missing'
+  p.paint()
+  expect(fleet()).toEqual([])
+  fleetPane = 'p-other'
+  p.paint()
+  expect(fleet().map(root => root.sessionKey)).toEqual(['herdr:local:other'])
+})
+
 test('PR and ticket links open on the GUI host without activating title text or interpreting Markdown', async () => {
   const Inbox = await loadBuiltMod(BUILT_MOD, herdrContext(standInWindow), appModules)
   const panel = await openPanel(Inbox as Parameters<typeof openPanel>[0])

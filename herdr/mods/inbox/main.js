@@ -6467,8 +6467,8 @@ function codexOf(t) {
   const isLocalCodex = t !== undefined && t.program?.key === "codex" && !t.address.includes("/");
   return isLocalCodex ? t.foreground ?? null : null;
 }
-function shownOf(where, address, isOnSharedDaemon) {
-  const t = where.terminals.find((x) => x.address === address);
+function shownOf(terminals, address, isOnSharedDaemon = NOT_ASKED) {
+  const t = terminals.find((x) => x.address === address);
   const sessionId = t?.labels?.[SESSION_LABEL];
   const isSafeSessionId = sessionId !== undefined && isSessionFile(`${sessionId}.json`);
   if (!isSafeSessionId) {
@@ -6521,7 +6521,7 @@ function follow2(where, tab, last, isOnSharedDaemon = NOT_ASKED) {
   const focused = where.focused?.tab === tab ? where.focused.terminal : null;
   const isLabeled = (address) => Boolean(where.terminals.find((x) => x.address === address)?.labels?.[SESSION_LABEL]);
   const address = [focused, last].find((a) => a !== null && inTab.includes(a)) ?? inTab.find(isLabeled) ?? inTab[0] ?? null;
-  return address === null ? { is: "no-terminal" } : shownOf(where, address, isOnSharedDaemon);
+  return address === null ? { is: "no-terminal" } : shownOf(where.terminals, address, isOnSharedDaemon);
 }
 
 // ../core/remote/codex-daemon.ts
@@ -13937,6 +13937,14 @@ function emptyScopedSessionView(view, now) {
   };
 }
 function emptyTabBlock(view, tab, now) {
+  if (view.scope.kind === "fleet" && !view.scope.rootKey) {
+    return emptyBlock(tab, {
+      title: "Waiting for the coordinator’s Inbox",
+      hint: "Load the Inbox plugin in the coordinator session.",
+      under: null,
+      titleMark: null
+    });
+  }
   const look = tab === "overview" ? { tab: "overview", isGoalFieldOpen: false } : tab === "prs" ? { tab: "prs", place: "scope", drawn: view.prs.length, isFetchingPrs: false } : {
     tab,
     agent: "Agents",
@@ -14186,9 +14194,23 @@ function drawScopedScreen(o) {
 }
 
 // ../core/remote/summary.ts
-function cutSummaryText(text, max = 140) {
-  const clean = text.replace(/\s+/g, " ").trim();
-  return clean.length <= max ? clean : `${clean.slice(0, max - 1)}…`;
+function summaryText(text) {
+  return text.replace(/\s+/g, " ").trim();
+}
+function cutSummaryText(text, max) {
+  return clipLabel(summaryText(text), max);
+}
+function findingPreview(text) {
+  const max = 420;
+  if (text.length <= max)
+    return text;
+  if (!/[^\x00-\x7f]/.test(text))
+    return clipLabel(text, max);
+  const chars = graphemesOf(text);
+  if (chars.length <= max)
+    return text;
+  chars.length = max - 1;
+  return `${chars.join("")}…`;
 }
 function holdsUpSubjectsOf(s, itemId) {
   return heldWorkOf(s.ledger.overview, itemId).map((w) => w.name);
@@ -14221,8 +14243,8 @@ function toSummaryFinding(row, view) {
   return {
     id: row.id,
     kind: row.finding.kind,
-    title: cutSummaryText(row.title, 140),
-    detail: row.detail ? cutSummaryText(row.detail, 140) : null,
+    title: findingPreview(summaryText(row.title)),
+    detail: row.detail ? findingPreview(summaryText(row.detail)) : null,
     path: row.finding.path,
     at: row.at ?? row.finding.at,
     rowVersion: view.drawnVersions.rows[row.id] ?? null
@@ -14995,8 +15017,7 @@ function cleanFleetLabel(raw) {
   return sessionDisplayName(raw.replace(/^Fleet:\s*/i, ""));
 }
 function scopeChipsOf(view, scope, followedName, focusedKey, totalSessions) {
-  const showBar = scope.kind !== "follow" || totalSessions > 1;
-  if (!showBar) {
+  if (scope.kind === "fleet" && scope.locked || scope.kind === "follow" && totalSessions <= 1) {
     return {
       showBar: false,
       triggerLabel: "All",
@@ -15349,6 +15370,15 @@ class ScopeController {
       return;
     this.localResults.set(errorKey, pending);
     cx.notify();
+  }
+  bindFleet(terminal) {
+    const rootKey = this.provider.sessionKeyForTerminal(terminal) ?? "";
+    if (this.scope.kind === "fleet" && this.scope.locked && this.scope.rootKey === rootKey)
+      return;
+    this.scope = { kind: "fleet", rootKey, locked: true };
+    this.selectedKey = null;
+    this.scopeMenuOpen = false;
+    this.clearTyping();
   }
   setScope(next, cx) {
     this.scope = next;
@@ -16260,17 +16290,31 @@ class Inbox extends View {
     return this.checkLook(true);
   }
   track(cx) {
-    const placement = placementOf(props());
+    const paneProps = props();
+    const placement = placementOf(paneProps);
     const paneList = panes();
+    const fleetPane = paneProps?.fleetPane;
+    const locked = typeof fleetPane === "string";
+    const matches = locked ? paneList.filter((p) => p.pane === fleetPane || p.pane.endsWith(`/${fleetPane}`)) : null;
+    const coordinator = matches?.length === 1 ? matches[0] : null;
     const tabById = new Map;
     const spaceById = new Map;
     for (const space of spaces()) {
+      if (locked && !space.tabs.some((t) => t.id === coordinator?.tab))
+        continue;
       spaceById.set(space.id, space.name);
       for (const tab of space.tabs) {
         tabById.set(tab.id, { name: tab.named ? tab.name : null, space: space.name });
       }
     }
-    const terminalRecords = terminals().map(({ address, parent, title, name, labels, program, foreground }) => {
+    const records = terminals();
+    const candidates = locked ? records.filter((t) => {
+      if (t.address === coordinator?.terminal)
+        return true;
+      const tab = t.labels?.["herdr.tab"];
+      return tab && tabById.has(addressOn(machineOf(t.address), tab));
+    }) : records;
+    const terminalRecords = candidates.map(({ address, parent, title, name, labels, program, foreground }) => {
       const machine = machineOf(address);
       const rawTab = labels?.["herdr.tab"];
       const tabId = rawTab ? addressOn(machine, rawTab) : paneList.find((p) => p.terminal === address)?.tab;
@@ -16289,6 +16333,14 @@ class Inbox extends View {
       };
     });
     this.scopes.syncTerminals(terminalRecords, isChecking(), cx);
+    if (locked) {
+      this.tab = coordinator?.tab ?? null;
+      const address = coordinator?.terminal ?? null;
+      this.pane = this.tab ? ownPaneId(placement.pane, paneList, this.tab, terminalRecords, address) : undefined;
+      this.followed = address ? shownOf(terminalRecords, address) : { is: "no-terminal" };
+      this.scopes.bindFleet(this.followed.is === "session" ? this.followed.terminal : null);
+      return;
+    }
     const ownPane = placement.pane ?? splitPaneOf(placement.beside, paneList, terminalRecords);
     const besidePane = placement.beside === undefined ? undefined : ownPane;
     const { shared, setShared } = herdr;
