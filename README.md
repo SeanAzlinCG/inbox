@@ -38,6 +38,8 @@ The agent can `close` an item by ID and use `order_prs` to order GitHub PRs. The
 
 The pane follows the last focused terminal in its tab. Use the arrow keys to switch tabs, `j` and `k` to move between rows, and Escape to return to the terminal. See the [pane recipe](herdr/RECIPE.md).
 
+A layout can set `props.fleetPane` to the coordinator's pane ID from the Herdr layout document. That Inbox stays on the coordinator and its fleet in the same space, without a fleet menu. It waits for the coordinator to publish instead of switching to another run. The global overlay still lets you choose a fleet.
+
 If the pane says “No inbox in this terminal”, check that the host is loaded and `HC_TERMINAL_ID` is set. Set `HERDR_APP_HOME` to an absolute path for a custom profile. The default is `~/.config/herdr-app`. Noninteractive sessions, subagents, Codex, desktop clients and SSH sessions are not supported by these hosts.
 
 **Finds** shows risks the agent records during review, including unresolved issues in the current work that it flags for you. An assigned fix stays open until verified. Questions and tasks go in Asks instead. Chat text and review files alone do not create entries or backfill earlier reviews.

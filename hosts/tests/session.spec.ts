@@ -9,14 +9,14 @@ import { NO_HOLDS, SETTLED_MS } from '../../core/view/timing'
 
 const home = '/app'
 const task = { kind: 'task', ask: 'Please sign in to the staging site' }
-function fixture() {
+function fixture(client: Ports['host'] = 'omp') {
   const data = new Map<string,string>()
   const sent: string[] = [], calls: string[][] = []
   let time = 1800000000000
   const target = herdrTarget({ HC_TERMINAL_ID:'term1', HERDR_APP_HOME:home })
   if (target?.kind !== 'terminal') throw Error('not a terminal')
   const ports: Ports = {
-    host: 'omp', id: 'session1', target, cwd: '/repo', now: () => time,
+    host: client, id: 'session1', target, cwd: '/repo', now: () => time,
     isFile: async p => data.has(p), log: () => {},
     files: {
       async write(p,t) { data.set(p,t) }, async remove(p) { data.delete(p) },
@@ -38,11 +38,19 @@ function fixture() {
     if (s.is !== 'read') throw Error(s.is)
     return s
   }
+  function summary() {
+    const { session, envelope } = screen()
+    return sessionSummaryOf({
+      sessionKey: 'herdr:devbox:session1', sessionId: ports.id, provider: 'herdr',
+      client, host: 'devbox', name: 'Widgets - coordinator', project: null,
+      agent: envelope.agent, writtenAt: time, session, view: sessionView(session, time, SETTLED_MS),
+    })
+  }
   async function press(p: Parameters<typeof pressFileText>[2], at = time) {
     data.set(pressFolder(home,ports.id)+'/press.json', pressFileText('press',at,p,NO_HOLDS))
     await host.poll()
   }
-  return {host, ports, sent, calls, screen, press, tick() { time += SETTLED_MS + 1 }}
+  return {host, ports, sent, calls, screen, summary, press, tick() { time += SETTLED_MS + 1 }}
 }
 
 test('Herdr press reaches only its owner after Undo expires; replay and stale files do not resend', async () => {
@@ -75,17 +83,7 @@ test('Herdr press reaches only its owner after Undo expires; replay and stale fi
 
 for (const client of ['claude', 'omp'] as const) {
   test(`${client}: review risks reach Finds once and stay there until resolved`, async () => {
-    const { ports, screen } = fixture()
-    const host = createHost({ ...ports, host: client })
-    const summary = async () => {
-      const { session, envelope } = screen()
-      const now = await ports.now()
-      return sessionSummaryOf({
-        sessionKey: 'herdr:devbox:session1', sessionId: ports.id, provider: 'herdr',
-        client, host: 'devbox', name: 'Widgets - coordinator', project: null,
-        agent: envelope.agent, writtenAt: now, session, view: sessionView(session, now, SETTLED_MS),
-      })
-    }
+    const { host, summary } = fixture(client)
     await host.start()
     await host.turn(true)
     const important = {
@@ -101,12 +99,28 @@ for (const client of ['claude', 'omp'] as const) {
     await host.turn(false)
     await host.turn(true)
     await host.tool('record', important)
-    const open = await summary()
+    const open = summary()
     expect(open.findings.map(f => f.title).sort()).toEqual([important.title, minor.title])
     expect(open.asks).toEqual([])
     const id = open.findings.find(f => f.title === important.title)!.id
     await host.tool('close', { id, reason: 'Verified version check' })
-    expect((await summary()).findings.map(f => f.title)).toEqual([minor.title])
+    expect(summary().findings.map(f => f.title)).toEqual([minor.title])
+    await host.stop()
+  })
+}
+
+const prefix = 'a'.repeat(418)
+for (const [name, detail, preview] of [
+  ['keeps 420 visible characters after folding whitespace', `${prefix}\n  e\u0301`, `${prefix} e\u0301`],
+  ['cuts 421 characters without splitting a grapheme', `${prefix}e\u0301xy`, `${prefix}e\u0301…`],
+  ['leaves the full 600-character record intact', 'b'.repeat(600), `${'b'.repeat(419)}…`],
+] as const) {
+  test(`Finds preview ${name}`, async () => {
+    const { host, screen, summary } = fixture()
+    await host.start()
+    await host.tool('record', { kind: 'finding', title: 'Import drops local edits', detail })
+    expect(summary().findings[0]?.detail).toBe(preview)
+    expect(screen().session.ledger.findings[0]?.detail).toBe(detail)
     await host.stop()
   })
 }

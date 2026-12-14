@@ -18,7 +18,7 @@ The mod reads and writes session files through Herdr:
 
 Copy `mods/inbox/` and the repository's `LICENSE` as described in the [install instructions](../README.md#install). This build is user-managed. The reviewed host installer leaves it alone.
 
-Type `/inbox` in Claude Code or omp to open the pane beside the terminal. It is not placed in the layout automatically.
+Type `/inbox` in Claude Code or omp to open a pane beside the terminal. PBR's desktop layout already places a separate Inbox below Dagr.
 
 ## What you see
 
@@ -35,6 +35,8 @@ Tab badges count items that need attention. An open PR can appear in Status with
 ## How it behaves
 
 - The panel follows the last focused terminal in its tab. Session names include their Herdr space, for example `PBR-APP-12 (Widgets) - pbr: coordinator`. A shell without a host reads "No inbox in this terminal".
+- A panel with `props.fleetPane` set to the coordinator's pane ID shows only that coordinator's fleet in its space. It has no scope picker. The overlay still switches fleets.
+- The fleet view shows up to 420 characters of each finding's body.
 - A button press writes a file for the host. The host applies it and the row shows its result. A button you press disappears until the agent has your answer, and a press nobody takes within 15 seconds reads as not applied.
 - ← and → switch tabs, `j` and `k` move between rows, `z` folds a row, `u` undoes the last close, and Escape gives the keys back to the terminal.
 - The mod reads the session again when its folder changes and every 10 seconds, or for an agent on another machine when its file changed, and redraws ages each minute.

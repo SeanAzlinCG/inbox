@@ -1,7 +1,7 @@
 import { parseScopeKey, sessionDisplayName, type Scope, type SessionKey } from '../../core/domain/session-tree'
 import type { ScopedView } from '../../core/view/scoped-view'
 
-export type PaneScope = { kind: 'follow' } | { kind: 'all' } | { kind: 'fleet'; rootKey: SessionKey }
+export type PaneScope = { kind: 'follow' } | { kind: 'all' } | { kind: 'fleet'; rootKey: SessionKey; locked?: true }
 
 type ScopeBarChip = {
   id: string
@@ -71,8 +71,7 @@ export function scopeChipsOf(
   focusedKey: SessionKey | null,
   totalSessions: number,
 ): ScopeBarModel {
-  const showBar = scope.kind !== 'follow' || totalSessions > 1
-  if (!showBar) {
+  if ((scope.kind === 'fleet' && scope.locked) || (scope.kind === 'follow' && totalSessions <= 1)) {
     return {
       showBar: false,
       triggerLabel: 'All',

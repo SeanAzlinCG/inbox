@@ -29,7 +29,7 @@ import { HERDR_LOOK, applyEvents, buttonEvents, hostFactsOf, NO_DRAW, isLookMove
 import type { LastDraw, LeftSession } from './controller'
 import type { TabCell } from './draw'
 import type { ReadSession } from '../../core/remote/herdr-read'
-import { BESIDE_PANES_KEY, besidePanesOf, follow, placementOf, splitPaneOf, tabOf } from './follow'
+import { BESIDE_PANES_KEY, besidePanesOf, follow, placementOf, shownOf, splitPaneOf, tabOf } from './follow'
 import { addressOn, machineOf } from './machine'
 import { CodexDaemonAnswers } from './codex-daemon'
 import type { Followed } from './follow'
@@ -305,17 +305,32 @@ export default class Inbox extends View {
 
   /** Follows the terminal Herdr says to, and starts reading its session when that changes. */
   track(cx: Context): void {
-    const placement = placementOf(props())
+    const paneProps = props()
+    const placement = placementOf(paneProps)
     const paneList = panes()
+    // Layout documents store local pane IDs. Herdr prefixes them with the machine in the GUI.
+    const fleetPane = paneProps?.fleetPane
+    const locked = typeof fleetPane === 'string'
+    const matches = locked ? paneList.filter(p => p.pane === fleetPane || p.pane.endsWith(`/${fleetPane}`)) : null
+    const coordinator = matches?.length === 1 ? matches[0] : null
     const tabById = new Map<string, { name: string | null; space: string }>()
     const spaceById = new Map<string, string>()
     for (const space of spaces()) {
+      if (locked && !space.tabs.some(t => t.id === coordinator?.tab)) continue
       spaceById.set(space.id, space.name)
       for (const tab of space.tabs) {
         tabById.set(tab.id, { name: tab.named ? tab.name : null, space: space.name })
       }
     }
-    const terminalRecords = terminals().map(({ address, parent, title, name, labels, program, foreground }) => {
+    const records = terminals()
+    const candidates = locked
+      ? records.filter(t => {
+          if (t.address === coordinator?.terminal) return true
+          const tab = t.labels?.['herdr.tab']
+          return tab && tabById.has(addressOn(machineOf(t.address), tab))
+        })
+      : records
+    const terminalRecords = candidates.map(({ address, parent, title, name, labels, program, foreground }) => {
       // Remote core labels are machine-local, while the GUI qualifies tab and space IDs.
       const machine = machineOf(address)
       const rawTab = labels?.['herdr.tab']
@@ -335,6 +350,14 @@ export default class Inbox extends View {
       }
     })
     this.scopes.syncTerminals(terminalRecords, isChecking(), cx)
+    if (locked) {
+      this.tab = coordinator?.tab ?? null
+      const address = coordinator?.terminal ?? null
+      this.pane = this.tab ? ownPaneId(placement.pane, paneList, this.tab, terminalRecords, address) : undefined
+      this.followed = address ? shownOf(terminalRecords, address) : { is: 'no-terminal' }
+      this.scopes.bindFleet(this.followed.is === 'session' ? this.followed.terminal : null)
+      return
+    }
     const ownPane = placement.pane ?? splitPaneOf(placement.beside, paneList, terminalRecords)
     const besidePane = placement.beside === undefined ? undefined : ownPane
     const { shared, setShared } = herdr as Partial<Pick<typeof herdr, 'shared' | 'setShared'>>
