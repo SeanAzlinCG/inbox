@@ -136,7 +136,7 @@ export const register: Register = on => {
       await $.ui.log('Inbox could not start in this Herdr terminal.', { to: 'debug' })
       return result
     }
-    for (const tool of agentTools(CLAUDE_CODE)) await $.tool.register({ ...tool, isDeferred: false })
+    for (const tool of agentTools(CLAUDE_CODE)) await $.tool.register({ ...tool, isDeferred: true })
     await $.command.register({ name: 'inbox', description: 'Open the Inbox pane in Herdr', immediate: true })
     return result
   })
