@@ -4,6 +4,7 @@ import type { RowPress } from '../../core/domain/presses'
 import type { PrPress } from '../../core/view/pr-press'
 import { sessionDisplayName, type SessionKey } from '../../core/domain/session-tree'
 import type { BannerView } from '../../core/view/banners'
+import { clockTime } from '../../core/domain/text'
 import { ROW_COPY, shortAgo } from '../../core/view/rows'
 import { scopedFindingButtons, scopedPrButtons } from '../../core/view/scoped-plan'
 import {
@@ -290,7 +291,8 @@ export function drawScopedScreen(o: {
 
     const owner = sessionDisplayName(row.owningSessionName)
     const unlisted = [
-      ...(view.scope.kind === 'all' ? [owner] : []),
+      ...(view.isMultiSession ? [owner] : []),
+      ...(row.pr.changedAt ? [changedText(row.pr.changedAt, now)] : []),
       ...(row.alsoMentionedNames.length > 0
         ? [`Also mentioned in ${row.alsoMentionedNames.map(n => sessionDisplayName(n)).join(', ')}`]
         : []),
@@ -309,4 +311,11 @@ export function drawScopedScreen(o: {
     }
   })
   return { tabs, banners, blocks, actions, replyTargets, selectedKey: null }
+}
+
+/** When a PR last changed on its forge: "updated 10:37 AM" today, else "updated Dec 28". */
+export function changedText(at: number, now: number): string {
+  const day = new Date(at)
+  const isToday = day.toDateString() === new Date(now).toDateString()
+  return `updated ${isToday ? clockTime(at) : day.toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}`
 }

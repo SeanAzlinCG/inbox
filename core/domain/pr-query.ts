@@ -10,7 +10,7 @@ export const PRS_PER_QUERY = 50
  * review threads, each with its first and latest comment.
  */
 const PR_FIELDS = `fragment PrFields on PullRequest {
-  number title url isDraft state baseRefName mergeable reviewDecision headRefOid
+  number title url isDraft state baseRefName mergeable reviewDecision headRefOid updatedAt
   author { login }
   commits(last: 1) { nodes { commit { committedDate statusCheckRollup { contexts(first: 100) { nodes {
     __typename
@@ -90,6 +90,7 @@ export type PrNode = {
   mergeable?: string
   reviewDecision?: string | null
   headRefOid?: string
+  updatedAt?: string
   author?: { login: string } | null
   commits?: {
     nodes?: {
@@ -235,6 +236,7 @@ export function readPrNode(
     mergeable: String(node.mergeable ?? 'UNKNOWN'),
     reviewDecision: String(node.reviewDecision ?? ''),
     ...(typeof node.headRefOid === 'string' && { headSha: node.headRefOid }),
+    ...(Number.isFinite(Date.parse(node.updatedAt ?? '')) && { updatedAt: Date.parse(node.updatedAt!) }),
     checks: checksOf(node),
     threads: threadsError === null ? threadsOf(node, viewer) : (previous?.threads ?? []),
     isYours: viewer === undefined || node.author === undefined ? null : node.author?.login === viewer,

@@ -38,7 +38,7 @@ The agent can `close` an item by ID and use `order_prs` to order GitHub PRs. The
 
 The pane follows the last focused terminal in its tab. Use the arrow keys to switch tabs, `j` and `k` to move between rows, and Escape to return to the terminal. See the [pane recipe](herdr/RECIPE.md).
 
-A layout can set `props.fleetPane` to the coordinator's pane ID from the Herdr layout document. That Inbox stays on the coordinator and its fleet in the same space, without a fleet menu. It waits for the coordinator to publish instead of switching to another run. The global overlay still lets you choose a fleet.
+A layout can set `props.fleetPane` to the coordinator's pane ID from the Herdr layout document. That Inbox stays on the coordinator and its fleet in the same space, without a fleet menu. It waits for the coordinator to publish instead of switching to another run. Its PRs tab gathers the PRs of every session in the fleet. Each row names the session that linked it and when the PR last changed on GitHub. The global overlay still lets you choose a fleet.
 
 If the pane says “No inbox in this terminal”, check that the host is loaded and `HC_TERMINAL_ID` is set. Set `HERDR_APP_HOME` to an absolute path for a custom profile. The default is `~/.config/herdr-app`. Noninteractive sessions, subagents, Codex, desktop clients and SSH sessions are not supported by these hosts.
 
@@ -48,6 +48,6 @@ If the pane says “No inbox in this terminal”, check that the host is loaded 
 
 The hosts store per-session records under `<app home>/inbox/state/`. Published snapshots and pending actions live in `inbox/sessions/` and `inbox/presses/`. Keep these folders private. Replies and handoffs go to the current agent as user messages and are subject to its normal provider and permission settings. No shared answer archive, telemetry or additional model requests.
 
-Showing the PRs tab can refresh linked PRs every two minutes. Refresh and opening tracked PRs can also trigger a read. Only `gh api --hostname github.com graphql` runs, with a fixed read-only query for the linked repositories and PR numbers. No transcript is sent to GitHub. Links open on request. The pane can access files on other machines configured in Herdr, but these hosts run in local terminals only.
+A newly linked PR is read at once. Showing the PRs tab can refresh linked PRs every two minutes; a pinned Inbox does this for each session in its fleet while it is on screen, on any tab. Refresh and opening tracked PRs can also trigger a read. Only `gh api --hostname github.com graphql` runs, with a fixed read-only query for the linked repositories and PR numbers. No transcript is sent to GitHub. Links open on request. The pane can access files on other machines configured in Herdr, but these hosts run in local terminals only.
 
 Fork of petekp/inbox at f8e9610b68c571ff6adea155da718b6888f4bf75, vetted 2026-12-13; auto-update, remote fetches and telemetry removed.

@@ -496,6 +496,8 @@ export type PrView = {
   fetchedAt?: number
   /** The PR's head commit at the last fetch. Absent on a view saved before the inbox kept it. */
   headSha?: string
+  /** When the PR last changed on its forge, as the last fetch read it. Absent on a view saved before the inbox kept it. */
+  updatedAt?: number
   /**
    * Why GitLab will not merge the merge request yet, when no other field shows it: its words, as "needs a rebase", and
    * whether the person or their agent clears it, as with a rebase, or it waits on someone else, as with a lock. Absent

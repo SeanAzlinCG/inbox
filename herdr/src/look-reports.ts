@@ -67,6 +67,40 @@ async function writeShown(
     await io.wake(target.terminal, id)
 }
 
+/** A session a pinned look shows, with where its host reads the report. */
+export type ScopedShownTarget = {
+  key: string
+  io: Pick<QueueIo, 'random' | 'write' | 'wake'>
+  appHome: string
+  sessionId: string
+  terminal: string
+}
+
+/**
+ * What a pinned look tells each session it shows: that its PRs are shown, on every tab, since the look's tab counts and
+ * PRs tab come from every session's PRs. Each host then reads its PRs at its own pace, and a session with no PR reads none.
+ */
+export class ScopedPrReports {
+  private last = new Map<string, number>()
+
+  async check(targets: readonly ScopedShownTarget[] | null, now: number): Promise<void> {
+    if (targets === null) {
+      this.last.clear()
+      return
+    }
+    const keys = new Set(targets.map(t => t.key))
+    for (const key of [...this.last.keys()]) if (!keys.has(key)) this.last.delete(key)
+    const due = targets.filter(t => {
+      const at = this.last.get(t.key)
+      return at === undefined || now - at >= SHOWN_REPORT_MS.prs
+    })
+    for (const t of due) this.last.set(t.key, now)
+    await Promise.allSettled(
+      due.map(t => writeShown(t.io, t.appHome, { sessionId: t.sessionId, terminal: t.terminal, tab: 'prs' }, now)),
+    )
+  }
+}
+
 /** What the panel tells a session's host about its use: the looks at the Status, and that its PRs tab or Status is shown. */
 export class LookReports {
   status = new StatusLook()
