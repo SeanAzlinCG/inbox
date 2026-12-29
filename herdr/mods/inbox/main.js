@@ -13270,6 +13270,7 @@ function countSubtreeAsks(node) {
   }
   return { asks, sessions };
 }
+var changedOf = (pr) => pr.changedAt ?? pr.updatedAt;
 function buildScopedView(input) {
   const mode = input.mode ?? "desktop";
   const fullTree = buildSessionTree(input.summaries);
@@ -13394,7 +13395,7 @@ function buildScopedView(input) {
       alsoMentionedNames: sortedMentions.map(([, name]) => name),
       pr
     };
-  }).sort((a, b) => b.pr.updatedAt - a.pr.updatedAt || a.pr.ref.localeCompare(b.pr.ref));
+  }).sort((a, b) => changedOf(b.pr) - changedOf(a.pr) || a.pr.ref.localeCompare(b.pr.ref));
   const scopeSessionKey = input.scope.kind === "session" ? input.scope.sessionKey : null;
   const relevantExplicitDegraded = (input.degradedSources ?? []).filter((d) => {
     if (input.scope.kind === "all")
@@ -14174,7 +14175,8 @@ function drawScopedScreen(o) {
     });
     const owner = sessionDisplayName(row.owningSessionName);
     const unlisted = [
-      ...view.scope.kind === "all" ? [owner] : [],
+      ...view.isMultiSession ? [owner] : [],
+      ...row.pr.changedAt ? [changedText(row.pr.changedAt, now)] : [],
       ...row.alsoMentionedNames.length > 0 ? [`Also mentioned in ${row.alsoMentionedNames.map((n) => sessionDisplayName(n)).join(", ")}`] : []
     ];
     return {
@@ -14191,6 +14193,11 @@ function drawScopedScreen(o) {
     };
   });
   return { tabs, banners, blocks, actions, replyTargets, selectedKey: null };
+}
+function changedText(at, now) {
+  const day = new Date(at);
+  const isToday = day.toDateString() === new Date(now).toDateString();
+  return `updated ${isToday ? clockTime(at) : day.toLocaleDateString(undefined, { month: "short", day: "numeric" })}`;
 }
 
 // ../core/remote/summary.ts
@@ -14264,7 +14271,8 @@ function toSummaryPr(s, view, agent, d) {
     updatedAt: d.pr.fetchedAt ?? 0,
     actions: [],
     headSha: d.pr.headSha ?? null,
-    ...d.pr.url ? { url: d.pr.url } : {}
+    ...d.pr.url ? { url: d.pr.url } : {},
+    ...d.pr.updatedAt ? { changedAt: d.pr.updatedAt } : {}
   };
 }
 function latestOutcomes(outcomes, max = 16) {
@@ -15616,6 +15624,26 @@ class ScopeController {
     }
     return false;
   }
+  shownSessions(followedAddress, now) {
+    const focusedKey = this.provider.sessionKeyForTerminal(followedAddress);
+    const tree = buildSessionTree(this.provider.list(now).summaries);
+    return resolveScope(tree, toCoreScope(this.scope, focusedKey)).flatMap((s) => {
+      const entry = this.provider.entryOf(s.sessionKey);
+      const read = entry?.held.read;
+      if (!entry || s.state === "ended" || read?.is !== "read")
+        return [];
+      const { io } = entry.place;
+      return [
+        {
+          key: s.sessionKey,
+          io,
+          appHome: entry.place.appHome(),
+          sessionId: entry.sessionId,
+          terminal: read.envelope.terminal
+        }
+      ];
+    });
+  }
   viewFor(followedAddress, now) {
     const { summaries, degraded } = this.provider.list(now);
     const focusedKey = this.provider.sessionKeyForTerminal(followedAddress);
@@ -15994,6 +16022,27 @@ async function writeShown(io, appHome, target, now) {
     await io.wake(target.terminal, id);
 }
 
+class ScopedPrReports {
+  last = new Map;
+  async check(targets, now) {
+    if (targets === null) {
+      this.last.clear();
+      return;
+    }
+    const keys = new Set(targets.map((t) => t.key));
+    for (const key of [...this.last.keys()])
+      if (!keys.has(key))
+        this.last.delete(key);
+    const due = targets.filter((t) => {
+      const at = this.last.get(t.key);
+      return at === undefined || now - at >= SHOWN_REPORT_MS.prs;
+    });
+    for (const t of due)
+      this.last.set(t.key, now);
+    await Promise.allSettled(due.map((t) => writeShown(t.io, t.appHome, { sessionId: t.sessionId, terminal: t.terminal, tab: "prs" }, now)));
+  }
+}
+
 class LookReports {
   status = new StatusLook;
   shown = new ShownReport;
@@ -16126,6 +16175,7 @@ class Inbox extends View {
   spentLeaves = new SpentLeaves;
   wake = null;
   look = new LookReports;
+  scopedPrs = new ScopedPrReports;
   codexDaemon = new CodexDaemonAnswers(herdrRun);
   collapses = new CollapseSaves;
   scroll = null;
@@ -16281,10 +16331,14 @@ class Inbox extends View {
     return isPaneShown(this.pane, panes(), spaces(), win && { active: true }, this.tab);
   }
   async checkLook(isClosing = false) {
-    const isShown = !isClosing && !this.scopes.isPinned() && isPaneShown(this.pane, panes(), spaces(), herdrWindow(), this.tab);
+    const isPinned = this.scopes.isPinned();
+    const isOnScreen = !isClosing && isPaneShown(this.pane, panes(), spaces(), herdrWindow(), this.tab);
     const page = { tab: this.ui.tab, sessionId: this.sessionId, read: this.read };
     const scrolledY = this.scroll?.scrolledY("overview") ?? 0;
-    await this.look.check(this.place.io, this.place.appHome(), isShown, page, Date.now(), scrolledY);
+    const now = Date.now();
+    await this.look.check(this.place.io, this.place.appHome(), isOnScreen && !isPinned, page, now, scrolledY);
+    const followed = this.followed.is !== "no-terminal" ? this.followed.terminal : null;
+    await this.scopedPrs.check(isOnScreen && isPinned ? this.scopes.shownSessions(followed, now) : null, now);
   }
   close() {
     return this.checkLook(true);

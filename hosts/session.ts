@@ -93,6 +93,11 @@ export function createHost(ports: Ports): Host {
     return next
   })
 
+  async function fetchUnlessLimited() {
+    const failure = session.prViews.failure
+    if (!isLimitInForce(failure?.kind === 'limit' ? failure : null, await now())) pressHost.fetchPrsInBackground()
+  }
+
   function refresh() {
     return fetching ??= (async () => {
       const result = await readGithub(session, run, now)
@@ -130,9 +135,7 @@ export function createHost(ports: Ports): Host {
       await update(s => lookReportedOn(s, file.look))
     } else if (isPrsShownFile(file)) {
       const at = await now()
-      const failure = session.prViews.failure
-      if (at - lastRead >= PRS_REFRESH_MS && !isLimitInForce(failure?.kind === 'limit' ? failure : null, at))
-        pressHost.fetchPrsInBackground()
+      if (at - lastRead >= PRS_REFRESH_MS) await fetchUnlessLimited()
     } else if (!isStatusShownFile(file)) {
       const {row, isCollapsed, at} = file.collapse
       await update(s => withCollapse(s, row, isCollapsed, at))
@@ -166,12 +169,15 @@ export function createHost(ports: Ports): Host {
   async function track(text: string) {
     const refs = prRefs(text).filter(githubRef)
     if (!refs.length) return
+    let isLinked = false
     await update(s => {
       const fresh = refs.filter(ref => !s.ledger.prs.includes(ref))
       if (!fresh.length) return s
       lastRead = -Infinity
+      isLinked = true
       return {...s, ledger:{...s.ledger, prs:linkedPrs(s.ledger.prs, fresh)}}
     })
+    if (isLinked) await fetchUnlessLimited()
   }
 
   async function tool(name: AgentTool, input: Record<string,unknown>) {

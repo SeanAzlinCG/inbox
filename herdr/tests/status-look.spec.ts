@@ -407,3 +407,18 @@ test('a look with no props drops closed panes from the list of panes split besid
   await Promise.resolve()
   expect(copyPlace.shared.get(BESIDE_PANES_KEY)).toEqual(['p-inbox'])
 })
+
+test('a pinned Inbox tells each session it shows that its PRs are shown, so their hosts read their PRs', async () => {
+  setSystemTime(NOW + 1_000)
+  const { panel, cx, paint } = await openPanel()
+  panel.scopes.setScope({ kind: 'all' }, cx as never)
+  await panel.scopes.provider.refresh(cx as never, false, NOW + 1_000)
+  paint()
+  writtenFiles.length = 0
+  await panel.checkLook()
+  const shown = writtenFiles.flatMap(({ path, text }) => {
+    const read = path.startsWith(`${pressFolder('/app', 's1')}/`) ? pressFile(text) : null
+    return read?.ok && 'prsShown' in read.file ? [read.file.prsShown] : []
+  })
+  expect(shown).toEqual([{ at: NOW + 1_000 }])
+})

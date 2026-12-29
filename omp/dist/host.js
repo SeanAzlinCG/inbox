@@ -6565,7 +6565,7 @@ async function runSends(host, effects, rowId, rows, at) {
 
 // ../core/domain/pr-query.ts
 var PR_FIELDS = `fragment PrFields on PullRequest {
-  number title url isDraft state baseRefName mergeable reviewDecision headRefOid
+  number title url isDraft state baseRefName mergeable reviewDecision headRefOid updatedAt
   author { login }
   commits(last: 1) { nodes { commit { committedDate statusCheckRollup { contexts(first: 100) { nodes {
     __typename
@@ -6685,6 +6685,7 @@ function readPrNode(ref, node, viewer, previous, threadsError) {
     mergeable: String(node.mergeable ?? "UNKNOWN"),
     reviewDecision: String(node.reviewDecision ?? ""),
     ...typeof node.headRefOid === "string" && { headSha: node.headRefOid },
+    ...Number.isFinite(Date.parse(node.updatedAt ?? "")) && { updatedAt: Date.parse(node.updatedAt) },
     checks: checksOf(node),
     threads: threadsError === null ? threadsOf(node, viewer) : previous?.threads ?? [],
     isYours: viewer === undefined || node.author === undefined ? null : node.author?.login === viewer,
@@ -7335,6 +7336,11 @@ function createHost(ports) {
     await publish(next, at);
     return next;
   });
+  async function fetchUnlessLimited() {
+    const failure = session.prViews.failure;
+    if (!isLimitInForce(failure?.kind === "limit" ? failure : null, await now()))
+      pressHost.fetchPrsInBackground();
+  }
   function refresh() {
     return fetching ??= (async () => {
       const result = await readGithub(session, run, now);
@@ -7380,9 +7386,8 @@ function createHost(ports) {
       await update((s) => lookReportedOn(s, file.look));
     } else if (isPrsShownFile(file)) {
       const at = await now();
-      const failure = session.prViews.failure;
-      if (at - lastRead >= PRS_REFRESH_MS && !isLimitInForce(failure?.kind === "limit" ? failure : null, at))
-        pressHost.fetchPrsInBackground();
+      if (at - lastRead >= PRS_REFRESH_MS)
+        await fetchUnlessLimited();
     } else if (!isStatusShownFile(file)) {
       const { row, isCollapsed, at } = file.collapse;
       await update((s) => withCollapse(s, row, isCollapsed, at));
@@ -7419,13 +7424,17 @@ function createHost(ports) {
     const refs = prRefs(text).filter(githubRef);
     if (!refs.length)
       return;
+    let isLinked = false;
     await update((s) => {
       const fresh = refs.filter((ref) => !s.ledger.prs.includes(ref));
       if (!fresh.length)
         return s;
       lastRead = -Infinity;
+      isLinked = true;
       return { ...s, ledger: { ...s.ledger, prs: linkedPrs(s.ledger.prs, fresh) } };
     });
+    if (isLinked)
+      await fetchUnlessLimited();
   }
   async function tool(name, input) {
     let answer = "";

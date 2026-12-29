@@ -45,6 +45,8 @@ export type SummaryPr = {
   headSha: string | null
   /** The PR's own page, as its forge gave it. Absent from a summary written before the inbox sent it. */
   url?: string
+  /** When the PR last changed on its forge. Absent from a summary written before the inbox sent it. */
+  changedAt?: number
 }
 
 export type SummaryDelegate = {

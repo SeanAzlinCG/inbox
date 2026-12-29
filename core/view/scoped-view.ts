@@ -180,6 +180,9 @@ function countSubtreeAsks(node: TreeNode): { asks: number; sessions: number } {
  * scopes, suppresses false empty states while any source is degraded, deduplicates PRs by branch owner,
  * and orders Mobile asks deterministically across Urgency Tiers 1 -> 2 -> 3.
  */
+/** When a PR last changed on its forge, else when a session last read it. */
+const changedOf = (pr: SummaryPr) => pr.changedAt ?? pr.updatedAt
+
 export function buildScopedView(input: {
   summaries: readonly SessionSummary[]
   scope: Scope
@@ -335,7 +338,7 @@ export function buildScopedView(input: {
         pr,
       }
     })
-    .sort((a, b) => b.pr.updatedAt - a.pr.updatedAt || a.pr.ref.localeCompare(b.pr.ref))
+    .sort((a, b) => changedOf(b.pr) - changedOf(a.pr) || a.pr.ref.localeCompare(b.pr.ref))
 
   const scopeSessionKey = input.scope.kind === 'session' ? input.scope.sessionKey : null
   const relevantExplicitDegraded = (input.degradedSources ?? []).filter(d => {

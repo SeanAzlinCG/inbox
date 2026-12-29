@@ -63,7 +63,7 @@ import { sendPress, settlePresses } from './look-presses'
 import { FetchedReads } from './fetched'
 import { ViewCache } from './view-cache'
 import type { ShownPress } from '../../core/view/shown-press'
-import { LookReports } from './look-reports'
+import { LookReports, ScopedPrReports } from './look-reports'
 import { isPaneShown, ownPaneId } from './status-look'
 import { startBackground } from './background'
 
@@ -129,6 +129,7 @@ export default class Inbox extends View {
   spentLeaves = new SpentLeaves()
   wake: { at: number; isRead: boolean; timer: Timer } | null = null
   look = new LookReports()
+  scopedPrs = new ScopedPrReports()
   codexDaemon = new CodexDaemonAnswers(herdrRun)
   collapses = new CollapseSaves()
   scroll: ListScroll | null = null
@@ -292,11 +293,14 @@ export default class Inbox extends View {
 
   /** Writes the look at the Status for its session's host once the pane stops showing it. */
   async checkLook(isClosing = false): Promise<void> {
-    const isShown =
-      !isClosing && !this.scopes.isPinned() && isPaneShown(this.pane, panes(), spaces(), herdrWindow(), this.tab)
+    const isPinned = this.scopes.isPinned()
+    const isOnScreen = !isClosing && isPaneShown(this.pane, panes(), spaces(), herdrWindow(), this.tab)
     const page = { tab: this.ui.tab, sessionId: this.sessionId, read: this.read }
     const scrolledY = this.scroll?.scrolledY('overview') ?? 0
-    await this.look.check(this.place.io, this.place.appHome(), isShown, page, Date.now(), scrolledY)
+    const now = Date.now()
+    await this.look.check(this.place.io, this.place.appHome(), isOnScreen && !isPinned, page, now, scrolledY)
+    const followed = this.followed.is !== 'no-terminal' ? this.followed.terminal : null
+    await this.scopedPrs.check(isOnScreen && isPinned ? this.scopes.shownSessions(followed, now) : null, now)
   }
 
   close(): Promise<void> {

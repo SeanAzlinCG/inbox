@@ -1,4 +1,4 @@
-import type { SessionKey } from '../../core/domain/session-tree'
+import { buildSessionTree, resolveScope, type SessionKey } from '../../core/domain/session-tree'
 import { rowAfterClose } from '../../core/view/action-plan'
 import { buildScopedView, type ScopedView } from '../../core/view/scoped-view'
 import { pressRowId } from '../../core/view/pr-press'
@@ -7,6 +7,7 @@ import { isSelectableRow, type Block, type Button } from './blocks'
 import type { TabCell } from './draw'
 import { drawScopedScreen, type ScopedActionTarget, type ScopedDrawResult, type ScopedReplyTarget } from './draw-scoped'
 import { HerdrProvider, type HerdrTerminalRecord } from './herdr-provider'
+import type { ScopedShownTarget } from './look-reports'
 import { keyMove } from './keys'
 import { notAppliedText } from './out'
 import { runHere, type HereEffect, type HereIo } from './run-here'
@@ -538,6 +539,27 @@ export class ScopeController {
       return true
     }
     return false
+  }
+
+  /** The live sessions in the look's scope whose files it read, as the PRs tab gathers them. */
+  shownSessions(followedAddress: string | null, now: number): ScopedShownTarget[] {
+    const focusedKey = this.provider.sessionKeyForTerminal(followedAddress)
+    const tree = buildSessionTree(this.provider.list(now).summaries)
+    return resolveScope(tree, toCoreScope(this.scope, focusedKey)).flatMap(s => {
+      const entry = this.provider.entryOf(s.sessionKey)
+      const read = entry?.held.read
+      if (!entry || s.state === 'ended' || read?.is !== 'read') return []
+      const { io } = entry.place
+      return [
+        {
+          key: s.sessionKey,
+          io,
+          appHome: entry.place.appHome(),
+          sessionId: entry.sessionId,
+          terminal: read.envelope.terminal,
+        },
+      ]
+    })
   }
 
   viewFor(

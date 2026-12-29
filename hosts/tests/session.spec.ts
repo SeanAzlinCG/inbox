@@ -161,3 +161,26 @@ test('A detached terminal cannot consume presses or erase the successor’s publ
   expect(sent).toEqual([])
   await next.stop()
 })
+
+test('A newly linked PR is read at once, without a press or the PRs tab, and keeps when it last changed', async () => {
+  const {ports,screen,summary} = fixture('claude')
+  const calls: string[][] = []
+  const host = createHost({...ports, async run(args) {
+    calls.push(args)
+    const node = {number:17, title:'Preview', url:'https://github.com/example/repo/pull/17', state:'OPEN',
+      author:{login:'me'}, updatedAt:'2026-12-29T18:37:00Z'}
+    return {code:0, stdout:JSON.stringify({data:{viewer:{login:'me'}, r0:{p0:node}}}), stderr:''}
+  }})
+  await host.start()
+  await host.track('Opened https://github.com/example/repo/pull/17')
+  const ref = 'example/repo#17'
+  for (let i = 0; i < 50 && !screen().session.prViews.views[ref]; i++) await Bun.sleep(1)
+  const gh = () => calls.filter(a => a[0] === 'gh')
+  expect(gh()).toHaveLength(1)
+  expect(screen().session.prViews.views[ref]?.updatedAt).toBe(Date.parse('2026-12-29T18:37:00Z'))
+  expect(summary().prs.map(p => [p.ref, p.changedAt])).toEqual([[ref, Date.parse('2026-12-29T18:37:00Z')]])
+  await host.track('Still https://github.com/example/repo/pull/17')
+  await Bun.sleep(5)
+  expect(gh()).toHaveLength(1)
+  await host.stop()
+})

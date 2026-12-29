@@ -3,7 +3,8 @@ import { expect, test } from 'bun:test'
 import { buildScopedView } from '../../core/view/scoped-view'
 import { HOME_LABEL, SESSION_LABEL } from '../../core/remote/herdr-labels'
 import { button } from '../src/blocks'
-import { drawScopedScreen } from '../src/draw-scoped'
+import { changedText, drawScopedScreen } from '../src/draw-scoped'
+import { clockTime } from '../../core/domain/text'
 import { HerdrProvider } from '../src/herdr-provider'
 import { ScopeController } from '../src/scope-controller'
 
@@ -412,4 +413,61 @@ test('Herdr scoped Help button toggles help, open-ended asks offer Go to session
     ['Dismiss', null],
   ])
   expect(prButtonsOf('g!1 | A merge request with no page')).toEqual([['Dismiss', null]])
+})
+
+test('a fleet PR row names the session it came from and when the PR last changed, and the newest change sorts first', () => {
+  const now = new Date(2026, 11, 29, 12, 0).getTime()
+  const changed = new Date(2026, 11, 29, 10, 37).getTime()
+  const pr = (number: number, changedAt?: number) => ({
+    ref: `acme/app#${number}`,
+    url: `https://github.com/acme/app/pull/${number}`,
+    number,
+    title: `PR ${number}`,
+    status: 'needs approval',
+    tone: 'warning' as const,
+    isBranchOwner: false,
+    updatedAt: now,
+    actions: [],
+    headSha: null,
+    ...(changedAt === undefined ? {} : { changedAt }),
+  })
+  const summary = (key: string, name: string, parent: string | null, prs: ReturnType<typeof pr>[]) => ({
+    format: 1 as const,
+    sessionKey: key,
+    sessionId: key,
+    provider: 'herdr',
+    client: 'claude-code',
+    host: 'local',
+    name,
+    project: null,
+    agent: 'Claude',
+    role: parent ? ('delegate' as const) : ('coordinator' as const),
+    explicitParentKey: parent,
+    nativeParentKey: null,
+    state: 'idle' as const,
+    writtenAt: now,
+    pid: null,
+    goal: null,
+    head: null,
+    isTurnRunning: false,
+    isStopped: false,
+    stopReason: null,
+    counts: { needsYou: 0, findings: 0, prs: prs.length },
+    asks: [],
+    findings: [],
+    prs,
+    delegates: [],
+    unreachableSince: null,
+    unreachableWhy: null,
+    capabilities: { canFocus: true, remoteActions: [] },
+  })
+  const root = summary('k-root', 'pbr: coordinator', null, [pr(914, changed - 86_400_000)])
+  const owner = summary('k-owner', 'pbr: b6-owner', 'k-root', [pr(852, changed)])
+  const view = buildScopedView({ summaries: [root, owner], scope: { kind: 'fleet', rootKey: 'k-root' } })
+  const draw = drawScopedScreen({ view, tab: 'prs', selectedKey: null, now, lookup: () => undefined })
+  const rows = draw.blocks.flatMap(b => (b.kind === 'pr' ? [[b.prRef, b.unlisted]] : []))
+  expect(rows.map(([ref]) => ref)).toEqual(['acme/app#852', 'acme/app#914'])
+  expect(rows[0]![1]).toEqual(['pbr: b6-owner', changedText(changed, now)])
+  expect(changedText(changed, now)).toBe(`updated ${clockTime(changed)}`)
+  expect(changedText(changed - 86_400_000, now)).not.toContain(':')
 })
